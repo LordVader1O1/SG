@@ -99,7 +99,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   font-size: calc(13px * var(--ts, 1)); font-weight: 600; line-height: 1.3; text-align: center;
   padding: 6px 12px; border-radius: 999px; pointer-events: none;
 }
-.mpbar { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
+.mpbar { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; justify-content: space-between; }
+.mpbar .chip.out { opacity: 0.45; }
+.mpbar .turn { flex: 1 1 100%; order: 9; }
+.slot { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; text-align: left; }
+.slot .st { font-size: calc(12px * var(--ts, 1)); color: var(--muted, inherit); }
 .mpbar .chip { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: calc(14px * var(--ts, 1)); padding: 7px 12px; border-radius: 999px; border: 2px solid var(--line); background: var(--surface); }
 .mpbar .chip b { font-family: var(--font-mono); font-weight: 500; }
 .mpbar .chip.active { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
@@ -237,7 +241,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     </div>
   </header>
 
-  <section class="mpbar" id="mpbar" aria-label="Players" hidden><div class="chip" id="chipMe"><i class="dot me"></i>You <b id="scMe">0</b></div><div class="turn" id="turnTxt" aria-live="polite"></div><div class="chip" id="chipOpp"><i class="dot opp"></i>Friend <b id="scOpp">0</b></div></section>
+  <section class="mpbar" id="mpbar" aria-label="Players" hidden></section>
 
   <section class="hud" aria-label="Scorecard">
     <div class="hud-hole">
@@ -2051,7 +2055,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       '<span>holes, 1 to 30</span></div></div>' +
       '<p id="bestLine">' + bestLineText() + '</p>' +
       '<div class="actions"><button class="btn" type="button" data-act="start">Start Game</button>' +
-      (mpAvailable() ? '<div class="mprow"><button class="btn secondary" type="button" data-act="mpcreate">Create game</button><button class="btn secondary" type="button" data-act="mpjoin">Join game</button></div><p class="mpnote">Two players online, directly between your browsers: no server. You swap two short codes.</p>' : '') + '</div>' +
+      (mpAvailable() ? '<div class="mprow"><button class="btn secondary" type="button" data-act="mpcreate">Create game</button><button class="btn secondary" type="button" data-act="mpjoin">Join game</button></div><p class="mpnote">Up to four players online, directly between your browsers: no server. Each friend swaps two short codes with the host.</p>' : '') + '</div>' +
       '</div>'
     );
   }
@@ -2922,13 +2926,22 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   }
 
   /* ---------- two-player games over the page's room ---------- */
-  var MP = { on: false, room: null, me: 0, host: false, code: '', peer: null, myPeer: null, joined: false, started: false, turn: 0, M: null, tot: [0, 0], rows: [], snapT: 0, unsub: [], status: '' };
+  var MP = { on: false, host: false, me: 0, n: 2, joined: false, started: false, turn: 0, M: null, tot: [0, 0], rows: [], snapT: 0, status: '', conns: [], up: null, pc: null, dc: null, out: [] };
   var PL = [{ x: 0, y: 0, safe: null }, { x: 0, y: 0, safe: null }];
-  var BALLCOL = [['#ffffff', '#d4d8d2'], ['#ffe27a', '#e0a82a']];
+  var BALLCOL = [['#ffffff', '#d4d8d2'], ['#ffe27a', '#e0a82a'], ['#ff8f86', '#d4463c'], ['#86c4ff', '#2f7fc9']];
+  function pname(i) { return i === MP.me ? 'You' : 'Player ' + (i + 1); }
   var curCol = BALLCOL[0], snapTarget = null, sfxRaw = {}, toastRaw = toast;
   var STATES = { aim: 1, place: 1, roll: 1, reset: 1, sink: 1, between: 1 };
   function r1(v) { return Math.round(v * 10) / 10; }
-  function mpSend(d) { if (MP.dc && MP.dc.readyState === 'open') { try { MP.dc.send(JSON.stringify(d)); } catch (e) {} } }
+  /* the host is the hub: it sends to every guest, and relays what one guest sends to the others */
+  function mpSend(d, except) {
+    var s, i, c;
+    try { s = JSON.stringify(d); } catch (e) { return; }
+    if (MP.host) { for (i = 0; i < MP.conns.length; i++) { c = MP.conns[i]; if (c.joined && c.me !== except && c.dc && c.dc.readyState === 'open') { try { c.dc.send(s); } catch (e) {} } } }
+    else if (MP.dc && MP.dc.readyState === 'open') { try { MP.dc.send(s); } catch (e) {} }
+  }
+  function connSend(c, d) { if (c && c.dc && c.dc.readyState === 'open') { try { c.dc.send(JSON.stringify(d)); } catch (e) {} } }
+  function joinedCount() { var n = 0; MP.conns.forEach(function (c) { if (c.joined) n++; }); return n; }
   function myTurn() { return MP.on && MP.started && MP.turn === MP.me; }
   function watching() { return MP.on && MP.started && MP.turn !== MP.me; }
 
@@ -2979,7 +2992,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   });
   toast = function (text, secs) { toastRaw(text, secs); if (myTurn() && secs > 1.5) mpSend({ t: 'm', x: String(text).slice(0, 80), s: secs }); };
 
-  function startPos(i) { var T = G.L.tee, b = { x: T.x + T.w / 2 + (i ? 8 : -8), y: T.y + T.h / 2, vx: 0, vy: 0 }; settleBall(b); return { x: b.x, y: b.y }; }
+  function startPos(i) { var T = G.L.tee, b = { x: T.x + T.w / 2 + (i % 2 ? 8 : -8), y: T.y + T.h / 2 + (i > 1 ? 14 : 0), vx: 0, vy: 0 }; settleBall(b); return { x: b.x, y: b.y }; }
   function courseSum(L) {
     var h = L.gw * 31 + L.gh, i;
     for (i = 0; i < L.solid.length; i++) h = (Math.imul(h, 31) + L.solid[i] + L.terr[i] * 3 + L.water[i] * 5 + L.wd[i] + 2) | 0;
@@ -2994,17 +3007,16 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   /* ----- turn bar ----- */
   function mpAvailable() { return !!window.RTCPeerConnection; }
   function updateMpBar() {
-    var bar = $('mpbar');
+    var bar = $('mpbar'), i, h = '', live, act, t, left, idl;
     if (!MP.on || !MP.started || !MP.M) { bar.hidden = true; return; }
     bar.hidden = false;
-    var me = MP.me, o = 1 - me, act = MP.turn === me && G.state !== 'between' && !MP.over, theirs = MP.turn === o && G.state !== 'between' && !MP.over;
-    $('chipMe').classList.toggle('active', act); $('chipOpp').classList.toggle('active', theirs);
-    $('scMe').textContent = MP.tot[me]; $('scOpp').textContent = MP.tot[o];
-    bar.querySelector('.dot.me').style.background = BALLCOL[me][0]; bar.querySelector('.dot.opp').style.background = BALLCOL[o][0];
-    var t = MP.over || G.state === 'between' ? 'Hole over' : (act ? 'Your turn' : "Friend's turn");
-    if (!MP.over && MP.M.first >= 0) t += ' · ' + MP.M.grace + (MP.M.grace === 1 ? ' shot left to match' : ' shots left to match');
+    live = G.state !== 'between' && !MP.over; act = live && MP.turn === MP.me;
+    for (i = 0; i < MP.n; i++) h += '<div class="chip' + (live && MP.turn === i ? ' active' : '') + (MP.out[i] ? ' out' : '') + '"><i class="dot" style="background:' + BALLCOL[i][0] + '"></i>' + (i === MP.me ? 'You' : 'P' + (i + 1)) + ' <b>' + MP.tot[i] + '</b></div>';
+    bar.innerHTML = h + '<div class="turn" id="turnTxt" aria-live="polite"></div>';
+    t = MP.over || G.state === 'between' ? 'Hole over' : (act ? 'Your turn' : pname(MP.turn) + "'s turn");
+    if (!MP.over && MP.M.first >= 0 && MP.M.gr) { var g = MP.M.gr[MP.turn] | 0; if (g > 0) t += ' · ' + g + (g === 1 ? ' shot left to match' : ' shots left to match'); }
     if (!MP.over && G.state === 'aim') {
-      var left = Math.max(0, Math.ceil(TURN_SECS - (MP.tIdle || 0))), idl = (MP.M.idle || [0, 0])[MP.turn] || 0;
+      left = Math.max(0, Math.ceil(TURN_SECS - (MP.tIdle || 0))); idl = (MP.M.idle || [])[MP.turn] || 0;
       t += ' · ' + left + 's';
       if (idl > 0) t += ' · forfeit in ' + fmtT(FORFEIT_SECS - idl - (MP.tIdle || 0));
     }
@@ -3013,16 +3025,26 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function mpHint() {
     if (!(MP.started && MP.M)) return null;
     if (G.state === 'between' || MP.over) return '';
-    if (MP.turn !== MP.me) return "Friend's turn. Watch their shot.";
+    if (MP.turn !== MP.me) return pname(MP.turn) + "'s turn. Watch their shot.";
     if (G.state === 'place') return 'Tap inside the green circle to place your ball.';
     if (G.state !== 'aim') return '';
     return 'Your shot. Pull back and release.';
   }
-  /* the other player's resting ball can be knocked about by my ball; only the shooter simulates it */
-  function oppBall() { if (!MP.on || !MP.started || !MP.M || MP.over || MP.turn !== MP.me) return null; var j = 1 - MP.me; if (MP.M.holed[j]) return null; return PL[j]; }
-  function oppBusy() { var p = oppBall(); return !!p && Math.hypot(p.vx || 0, p.vy || 0) > STOP && (p.busyT || 0) < 6; }
+  /* the waiting players' balls can be knocked about by the shooter's ball; only the shooter simulates them */
+  function oppBalls() {
+    var a = [], j;
+    if (!MP.on || !MP.started || !MP.M || MP.over || MP.turn !== MP.me) return a;
+    for (j = 0; j < MP.n; j++) if (j !== MP.me && !MP.M.holed[j] && !MP.out[j] && PL[j]) a.push(PL[j]);
+    return a;
+  }
+  function oppBall() {
+    var a = oppBalls(), i, best = null, bd = 1e9, d;
+    for (i = 0; i < a.length; i++) { d = Math.hypot(a[i].x - G.ball.x, a[i].y - G.ball.y); if (d < bd) { bd = d; best = a[i]; } }
+    return best;
+  }
+  function oppBusy() { var a = oppBalls(), i; for (i = 0; i < a.length; i++) if (Math.hypot(a[i].vx || 0, a[i].vy || 0) > STOP && (a[i].busyT || 0) < 6) return true; return false; }
   function oppHome(p, why) {
-    var j = 1 - MP.me, M = MP.M, h = (M.tee && M.tee[j]) ? { x: M.tee[j][0], y: M.tee[j][1] } : startPos(j);
+    var j = p.idx, M = MP.M, h = (M.tee && M.tee[j]) ? { x: M.tee[j][0], y: M.tee[j][1] } : startPos(j);
     burst(p.x, p.y, '#ffffff', 10, 90, 0.5); p.x = h.x; p.y = h.y; p.vx = 0; p.vy = 0; p.rx = h.x; p.ry = h.y; p.safe = { x: h.x, y: h.y };
     if (why) toast(why, 2.4);
   }
@@ -3077,13 +3099,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     return false;
   }
   var dx2 = 0, dy2 = 0;
-  function oppStep(dt) {
-    var p = oppBall(), b = G.ball, L = G.L, dx, dy, d, nx, ny, vn, J, ov, sp, i, z, n, h, ci, tid, T, wx, wy, k, mv, hz = L.hz;
+  function oppStepOne(p, dt) {
+    var b = G.ball, L = G.L, dx, dy, d, nx, ny, vn, J, ov, sp, i, z, n, h, ci, tid, T, wx, wy, k, mv, hz = L.hz;
     if (!p) return;
     if (p.vx === undefined) { p.vx = 0; p.vy = 0; }
     if (Math.hypot(p.vx, p.vy) <= 0.01) { p.rx = p.x; p.ry = p.y; }
     dx = p.x - b.x; dy = p.y - b.y; d = Math.hypot(dx, dy);
-    if (G.oppGhost) { if (d > 2 * R + 3 || b.hidden) G.oppGhost = false; }
+    if (p.ghost) { if (d > 2 * R + 3 || b.hidden) p.ghost = false; }
     else if (G.state === 'roll' && !b.hidden && !G.air && d < 2 * R && d > 0.01) {
       nx = dx / d; ny = dy / d; vn = (b.vx - p.vx) * nx + (b.vy - p.vy) * ny;
       if (vn > 12) {
@@ -3118,18 +3140,25 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (Math.hypot(p.vx, p.vy) > STOP) p.busyT = (p.busyT || 0) + dt; else p.busyT = 0;
   }
   var a2 = 0;
+  function oppStep(dt) { var a = oppBalls(), i; for (i = 0; i < a.length; i++) oppStepOne(a[i], dt); }
   function shotDone(kind) { if (oppBusy()) { MP.pendDone = kind; return; } MP.pendDone = null; mpEndShot(kind === 'sink'); }
 
   /* ----- rounds ----- */
   function mpApplyLevel(d) {
+    var n = clamp(d.n | 0 || 2, 2, 4), i, M;
     G.idx = d.i; G.rounds = d.rounds; G.lastTheme = d.avoid || null;
-    if (d.i === 0) { MP.tot = [0, 0]; MP.rows = []; }
+    MP.n = n;
+    if (d.i === 0) { MP.tot = []; MP.out = []; for (i = 0; i < n; i++) { MP.tot.push(0); MP.out.push(false); } MP.rows = []; }
     loadLevel(d.i, d.seed);
     if (d.ck !== undefined && courseSum(G.L) !== d.ck) { toastRaw('Courses did not match between your devices. Try a new game.', 4); }
-    var M = { turn: d.i % 2, strokes: [0, 0], holed: [false, false], first: -1, grace: 0, rp: [0, 0], pos: [], idle: [0, 0], placed: [false, false], tee: [null, null] };
-    PL[0] = startPos(0); PL[1] = startPos(1);
-    PL[0].safe = { x: PL[0].x, y: PL[0].y }; PL[1].safe = { x: PL[1].x, y: PL[1].y };
-    M.pos = [[PL[0].x, PL[0].y], [PL[1].x, PL[1].y]];
+    M = { turn: d.i % n, strokes: [], holed: [], first: -1, gr: [], rp: [], pos: [], idle: [], placed: [], tee: [] };
+    PL = [];
+    for (i = 0; i < n; i++) {
+      var sp = startPos(i);
+      PL.push({ x: sp.x, y: sp.y, vx: 0, vy: 0, idx: i, safe: { x: sp.x, y: sp.y } });
+      M.strokes.push(0); M.holed.push(false); M.gr.push(0); M.rp.push(0); M.pos.push([sp.x, sp.y]); M.idle.push(0); M.placed.push(false); M.tee.push(null);
+    }
+    for (i = 0; i < n && MP.out[M.turn]; i++) M.turn = (M.turn + 1) % n;
     MP.M = M; MP.started = true; MP.over = false;
     hideOverlay(); activate(M.turn);
   }
@@ -3138,28 +3167,27 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     MP.turn = i; MP.snapT = 0; snapTarget = null; MP.tIdle = 0; MP.lastSec = -1;
     G.ball = { x: p.x, y: p.y, vx: 0, vy: 0, hidden: false }; G.snare = webBySeed(p.snare);
     G.strokes = M.strokes[i]; G.safe = p.safe || { x: p.x, y: p.y }; G.tee = (M.tee && M.tee[i]) ? { x: M.tee[i][0], y: M.tee[i][1] } : startPos(i); G.spAim = null;
-    G.pinT = 0; G.settleT = 0; G.pinned = false; G.aim = null; G.after = null; G.bird = null; G.fastFlag = false; G.oppGhost = true; G.stickBy = null; MP.pendDone = null; PL[0].vx = PL[0].vy = PL[1].vx = PL[1].vy = 0; G.state = (M.placed && !M.placed[i] && M.strokes[i] === 0 && Math.hypot(p.x - G.L.tee.x - G.L.tee.w / 2, p.y - G.L.tee.y - G.L.tee.h / 2) <= G.L.tee.r + 4) ? 'place' : 'aim';
+    G.pinT = 0; G.settleT = 0; G.pinned = false; G.aim = null; G.after = null; G.bird = null; G.fastFlag = false; G.stickBy = null; MP.pendDone = null; PL.forEach(function (q) { q.vx = q.vy = 0; q.ghost = true; });
+    G.state = (M.placed && !M.placed[i] && M.strokes[i] === 0 && Math.hypot(p.x - G.L.tee.x - G.L.tee.w / 2, p.y - G.L.tee.y - G.L.tee.h / 2) <= G.L.tee.r + 2) ? 'place' : 'aim';
     for (k = 0; k < G.obs.length; k++) { o = G.obs[k]; if (isAnimal(o)) { if (o.tx !== undefined) { o.x = o.tx; o.y = o.ty; } o.hd = o.face; } if (o.fly && o.fly.cap) o.fly = null; o.twT = null; if (!isFinite(o.x) || !isFinite(o.y)) { o.x = o.tx || G.tee.x; o.y = o.ty || G.tee.y; } }
     updateHUD();
     if (i === MP.me) toastRaw('Your shot!', 1.2);
   }
-  /* the player who just shot decides what happens next and tells the other */
+  /* who can still shoot this hole: not out, not holed, shots left, and (once someone has potted) a match shot left */
+  function canPlay(M, i, lim) { return !MP.out[i] && !M.holed[i] && M.strokes[i] < lim && (M.first < 0 || (M.gr[i] | 0) > 0); }
+  function nextPlayer(M, from, lim) { var k, j; for (k = 1; k <= MP.n; k++) { j = (from + k) % MP.n; if (canPlay(M, j, lim)) return j; } return -1; }
+  /* the player who just shot decides what happens next and tells everyone */
   function mpEndShot(holed) {
-    var me = MP.me, o = 1 - me, M = MP.M, lim = G.L.limit, res = null;
-    M.strokes[me] = G.strokes; M.pos[me] = [r1(G.ball.x), r1(G.ball.y)]; M.idle = M.idle || [0, 0]; M.idle[me] = 0;
-    if (!M.holed[o]) { M.pos[o] = [r1(PL[o].x), r1(PL[o].y)]; PL[o].vx = 0; PL[o].vy = 0; PL[o].safe = { x: PL[o].x, y: PL[o].y }; }
+    var me = MP.me, M = MP.M, lim = G.L.limit, res = null, j, nx;
+    M.strokes[me] = G.strokes; M.pos[me] = [r1(G.ball.x), r1(G.ball.y)]; M.idle[me] = 0;
+    for (j = 0; j < MP.n; j++) if (j !== me && !M.holed[j] && !MP.out[j]) { M.pos[j] = [r1(PL[j].x), r1(PL[j].y)]; PL[j].vx = 0; PL[j].vy = 0; PL[j].safe = { x: PL[j].x, y: PL[j].y }; }
     if (holed) {
-      M.holed[me] = true;
-      if (M.first < 0) {
-        M.first = me; M.rp[me] += 2; M.grace = Math.min(3, lim - M.strokes[o]);
-        if (M.grace <= 0) res = 'end'; else M.turn = o;
-      } else { M.rp[me] += 1; res = 'end'; }
-    } else if (M.first >= 0) {
-      M.grace--;
-      if (M.grace <= 0 || M.strokes[me] >= lim) res = 'end'; else M.turn = me;
-    } else if (M.strokes[o] < lim) M.turn = o;
-    else if (M.strokes[me] < lim) M.turn = me;
-    else res = 'end';
+      M.holed[me] = true; M.gr[me] = 0;
+      if (M.first < 0) { M.first = me; M.rp[me] += 2; for (j = 0; j < MP.n; j++) if (j !== me) M.gr[j] = Math.max(0, Math.min(3, lim - M.strokes[j])); }
+      else M.rp[me] += 1;
+    } else if (M.first >= 0) M.gr[me]--;
+    nx = nextPlayer(M, me, lim);
+    if (nx < 0) res = 'end'; else M.turn = nx;
     PL[me].safe = { x: G.safe.x, y: G.safe.y }; PL[me].snare = G.snare ? G.snare.seed : -1;
     mpSend({ t: 'turn', M: M, res: res });
     mpApplyTurn(M, res);
@@ -3175,103 +3203,119 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (myTurn() && MP.tIdle >= TURN_SECS) mpTimeout();
   }
   function mpTimeout() {
-    var me = MP.me, o = 1 - me, M = MP.M, lim = G.L.limit, res = null;
-    M.idle = M.idle || [0, 0]; M.idle[me] += TURN_SECS;
-    if (M.idle[me] >= FORFEIT_SECS) { mpSend({ t: 'forfeit' }); mpForfeit(me); return; }
-    if (M.first >= 0) {
-      M.grace--;
-      if (M.grace <= 0) res = 'end'; else M.turn = me;
-    } else if (M.strokes[o] < lim) M.turn = o;
-    else M.turn = me;
+    var me = MP.me, M = MP.M, lim = G.L.limit, res = null, nx;
+    M.idle[me] += TURN_SECS;
+    if (M.idle[me] >= FORFEIT_SECS) { mpSend({ t: 'forfeit', i: me }); mpForfeit(me); return; }
+    if (M.first >= 0) M.gr[me]--;
+    nx = nextPlayer(M, me, lim);
+    if (nx < 0) res = 'end'; else M.turn = nx;
     M.pos[me] = [r1(G.ball.x), r1(G.ball.y)];
     PL[me].safe = { x: G.safe.x, y: G.safe.y };
     toastRaw(res === 'end' ? 'Out of time. Hole over.' : 'Out of time. Turn passed.', 2);
-    mpSend({ t: 'turn', M: M, res: res, to: 1 });
+    mpSend({ t: 'turn', M: M, res: res });
     mpApplyTurn(M, res);
   }
-  function mpForfeit(loser) {
-    var won = loser !== MP.me;
+  /* a player who stops playing for two minutes, or leaves, drops out of the game */
+  function mpForfeit(i) {
+    var M = MP.M, k, alive = 0, last = -1, nx;
+    if (!M || i < 0 || i >= MP.n || MP.out[i]) return;
+    MP.out[i] = true;
+    for (k = 0; k < MP.n; k++) if (!MP.out[k]) { alive++; last = k; }
+    if (alive < 2) { mpForfeitEnd(last); return; }
+    toastRaw((i === MP.me ? 'You were dropped for not playing' : pname(i) + ' left the game') + '.', 2.6);
+    if (MP.turn === i && !MP.over && G.state !== 'between' && G.state !== 'over') {
+      nx = nextPlayer(M, i, G.L.limit);
+      if (nx < 0) mpRoundEnd(); else { M.turn = nx; activate(nx); }
+    }
+    updateMpBar();
+  }
+  function mpForfeitEnd(winner) {
+    var won = winner === MP.me;
     G.state = 'over'; MP.over = true; G.ball.hidden = true; updateMpBar();
-    setOverlay('<div class="card"><h3>' + (won ? 'You win!' : 'Friend wins') + '</h3><p>' + (won ? 'Your friend did not play for 2 minutes, so the game goes to you.' : 'You did not play for 2 minutes, so the game goes to your friend.') + '</p><div class="actions">' +
+    setOverlay('<div class="card"><h3>' + (won ? 'You win!' : pname(winner) + ' wins') + '</h3><p>' + (won ? 'Everyone else left or stopped playing, so the game goes to you.' : 'The other players left or stopped playing.') + '</p><div class="actions">' +
       (MP.host ? '<button class="btn" type="button" data-act="mpagain">Play again</button>' : '<p>Waiting for the host…</p>') + '<button class="btn secondary" type="button" data-act="menu">Leave game</button></div></div>');
   }
   function mpApplyTurn(M, res) {
     var i;
     MP.M = M;
-    for (i = 0; i < 2; i++) { PL[i].x = M.pos[i][0]; PL[i].y = M.pos[i][1]; }
+    for (i = 0; i < MP.n; i++) if (PL[i] && M.pos[i]) { PL[i].x = M.pos[i][0]; PL[i].y = M.pos[i][1]; }
     if (res === 'end') { mpRoundEnd(); return; }
     activate(M.turn);
   }
   function mpRoundEnd() {
     var M = MP.M, i;
-    for (i = 0; i < 2; i++) MP.tot[i] += M.rp[i];
+    for (i = 0; i < MP.n; i++) MP.tot[i] += M.rp[i];
     MP.rows.push({ name: G.L.name, rp: M.rp.slice(), first: M.first });
     G.state = 'between'; G.ball.hidden = true; MP.over = true;
     updateHUD(); updateMpBar();
     showMpResult();
   }
   function mpLine(M) {
-    var me = MP.me, o = 1 - me;
+    var i, m = [], s;
     if (M.first < 0) return 'Nobody potted it. No points this hole.';
-    var first = M.first === me ? 'You potted first: +2.' : 'Your friend potted first: +2 for them.';
-    var second = M.holed[M.first === me ? o : me] ? (M.first === me ? ' Your friend matched it: +1.' : ' You matched it: +1.') : (M.first === me ? ' Your friend missed their chance.' : ' You missed your chance.');
-    return first + second;
+    s = M.first === MP.me ? 'You potted first: +2.' : pname(M.first) + ' potted first: +2 for them.';
+    for (i = 0; i < MP.n; i++) if (i !== M.first && M.holed[i]) m.push(pname(i));
+    return s + (m.length ? ' Matched for +1: ' + m.join(', ') + '.' : ' Nobody matched it.');
   }
-  function mpScoreLine() { return 'You ' + MP.tot[MP.me] + ' · Friend ' + MP.tot[1 - MP.me]; }
+  function mpScoreLine() { var i, a = []; for (i = 0; i < MP.n; i++) a.push(pname(i) + ' ' + MP.tot[i]); return a.join(' · '); }
   function showMpResult() {
     var last = G.idx === G.rounds - 1, M = MP.M;
     var btn = MP.host ? '<button class="btn" type="button" data-act="' + (last ? 'mpfinal' : 'mpnext') + '">' + (last ? 'See scorecard' : 'Next hole') + '</button>' : '<p>Waiting for the host to continue…</p>';
-    setOverlay('<div class="card"><span class="eyebrow">' + G.L.name + '</span><h3>' + (M.first < 0 ? 'No points' : (M.first === MP.me ? 'You potted first' : 'Friend potted first')) + '</h3><p>' + mpLine(M) + '</p><div class="big" style="font-size:30px">' + mpScoreLine() + '</div><div class="actions">' + btn + '</div></div>');
+    setOverlay('<div class="card"><span class="eyebrow">' + G.L.name + '</span><h3>' + (M.first < 0 ? 'No points' : (M.first === MP.me ? 'You potted first' : pname(M.first) + ' potted first')) + '</h3><p>' + mpLine(M) + '</p><div class="big" style="font-size:' + (MP.n > 2 ? 18 : 30) + 'px">' + mpScoreLine() + '</div><div class="actions">' + btn + '</div></div>');
   }
   function showMpFinal() {
-    var a = MP.tot[MP.me], b = MP.tot[1 - MP.me], head = a === b ? 'It is a tie' : (a > b ? 'You win!' : 'Friend wins');
-    var rows = MP.rows.map(function (r, i) { return '<tr><td class="name">' + (i + 1) + '. ' + r.name + '</td><td class="n">' + r.rp[MP.me] + '</td><td class="n">' + r.rp[1 - MP.me] + '</td></tr>'; }).join('');
+    var i, best = -1, nb = 0, win = 0, head, rows, th = '';
+    for (i = 0; i < MP.n; i++) if (MP.tot[i] > best) { best = MP.tot[i]; win = i; }
+    for (i = 0; i < MP.n; i++) if (MP.tot[i] === best) nb++;
+    head = nb > 1 ? 'It is a tie' : (win === MP.me ? 'You win!' : pname(win) + ' wins');
+    for (i = 0; i < MP.n; i++) th += '<th class="n">' + (i === MP.me ? 'You' : 'P' + (i + 1)) + '</th>';
+    rows = MP.rows.map(function (r, k) { var c = '', j; for (j = 0; j < MP.n; j++) c += '<td class="n">' + (r.rp[j] | 0) + '</td>'; return '<tr><td class="name">' + (k + 1) + '. ' + r.name + '</td>' + c + '</tr>'; }).join('');
     G.state = 'over'; MP.over = true;
-    setOverlay('<div class="card"><h3>' + head + '</h3><div class="big">' + a + '<small>to ' + b + '</small></div><table class="score"><thead><tr><th>Hole</th><th class="n">You</th><th class="n">Friend</th></tr></thead><tbody>' + rows + '</tbody></table><div class="actions">' +
+    setOverlay('<div class="card"><h3>' + head + '</h3><div class="big" style="font-size:' + (MP.n > 2 ? 18 : 30) + 'px">' + mpScoreLine() + '</div><table class="score"><thead><tr><th>Hole</th>' + th + '</tr></thead><tbody>' + rows + '</tbody></table><div class="actions">' +
       (MP.host ? '<button class="btn" type="button" data-act="mpagain">Play again</button>' : '<p>Waiting for the host…</p>') + '<button class="btn secondary" type="button" data-act="menu">Leave game</button></div></div>');
   }
   function mpHostLevel(i) {
-    var seed = (Math.random() * 4294967296) >>> 0, d = { t: 'lvl', i: i, rounds: G.rounds, seed: seed, avoid: G.lastTheme, gt: G.time };
+    var seed = (Math.random() * 4294967296) >>> 0, d = { t: 'lvl', i: i, n: MP.n, rounds: G.rounds, seed: seed, avoid: G.lastTheme, gt: G.time }, k;
     var L = generateLevel(i, G.rounds, G.lastTheme, undefined, seed);
     d.ck = courseSum(L);
-    mpSend(d); mpApplyLevel(d);
+    for (k = 0; k < MP.conns.length; k++) if (MP.conns[k].joined) { var dd = {}, q; for (q in d) dd[q] = d[q]; dd.you = MP.conns[k].me; connSend(MP.conns[k], dd); }
+    mpApplyLevel(d);
   }
+  /* seat the connected friends as players 2, 3 and 4; invites nobody answered are dropped */
+  function seatPlayers() {
+    var keep = [];
+    MP.conns.forEach(function (c) { if (c.joined) keep.push(c); else { try { if (c.dc) { c.dc.onclose = null; c.dc.close(); } if (c.pc) { c.pc.onconnectionstatechange = null; c.pc.close(); } } catch (e) {} } });
+    keep.forEach(function (c, i) { c.k = i; c.me = i + 1; });
+    MP.conns = keep; MP.n = 1 + keep.length;
+  }
+  function sendRoster() { mpSend({ t: 'roster', n: 1 + joinedCount() }); }
 
   /* ----- incoming ----- */
-  function onMsg(m) {
-    var d = m.data;
-    if (m.sameTab) { MP.myPeer = m.peer; return; }
-    if (m.isMe || !d || typeof d !== 'object') return;
-    var t = d.t;
-    if (MP.host && t === 'hello') {
-      if (MP.peer && MP.peer !== m.peer) { mpSend({ t: 'full', to: m.peer }); return; }
-      MP.peer = m.peer; MP.joined = true; mpSend({ t: 'welcome', to: m.peer, rounds: G.rounds });
-      if (!MP.started) showHostCard();
-      return;
-    }
-    if (!MP.host && t === 'welcome') {
-      if (d.to && MP.myPeer && d.to !== MP.myPeer) return;
-      MP.peer = m.peer; MP.joined = true; G.rounds = clamp(+d.rounds || 3, 1, 30); showWaitCard(); return;
-    }
-    if (!MP.host && t === 'full') { if (d.to === MP.myPeer) { MP.status = 'That game already has two players.'; showJoinCard(); } return; }
-    if (m.peer !== MP.peer) return;
+  var RELAY = { s: 1, x: 1, m: 1, hz: 1, brk: 1, w: 1, bird: 1, turn: 1, forfeit: 1 };
+  function onMsg(d, from) {
+    if (!d || typeof d !== 'object') return;
+    var t = d.t, M, i;
+    if (MP.host && RELAY[t]) mpSend(d, from);
+    if (!MP.host && t === 'welcome') { MP.joined = true; if (typeof d.you === 'number') MP.me = clamp(d.you | 0, 1, 3); G.rounds = clamp(+d.rounds || 3, 1, 30); showWaitCard(); return; }
+    if (!MP.host && t === 'roster') { MP.n = clamp(d.n | 0, 2, 4); if (!MP.started && MP.joined) showWaitCard(); return; }
     if (t === 'lvl' && !MP.host) {
       if (typeof d.seed !== 'number' || typeof d.i !== 'number') return;
-      mpApplyLevel({ i: clamp(d.i | 0, 0, 29), rounds: clamp(d.rounds | 0, 1, 30), seed: d.seed >>> 0, avoid: typeof d.avoid === 'string' ? d.avoid : null, ck: d.ck });
+      if (typeof d.you === 'number') MP.me = clamp(d.you | 0, 1, 3);
+      mpApplyLevel({ i: clamp(d.i | 0, 0, 29), n: d.n, rounds: clamp(d.rounds | 0, 1, 30), seed: d.seed >>> 0, avoid: typeof d.avoid === 'string' ? d.avoid : null, ck: d.ck });
       if (typeof d.gt === 'number' && isFinite(d.gt)) G.time = d.gt;
     } else if (t === 'final' && !MP.host) { showMpFinal(); }
     else if (t === 's') { if (watching()) applySnap(d); }
     else if (t === 'turn') {
-      var M = d.M;
-      if (!M || !M.pos || !M.strokes || !M.holed || !M.rp || M.pos.length !== 2) return;
+      M = d.M;
+      if (!M || !M.pos || !M.strokes || !M.holed || !M.rp || !M.gr || M.pos.length !== MP.n || M.strokes.length !== MP.n) return;
       mpApplyTurn(M, d.res === 'end' ? 'end' : null);
-    } else if (t === 'forfeit') { mpForfeit(1 - MP.me); }
+    } else if (t === 'forfeit') { mpForfeit(d.i | 0); }
     else if (t === 'w') { if (Array.isArray(d.w) && d.w.length < 40) applyWinds(d.w); }
     else if (t === 'hz') { hzRecv(d); }
     else if (t === 'brk') { var bi = d.i | 0, bo = G.obs[bi]; if (bo && (bo.kind === 'crate' || bo.kind === 'web' || bo.kind === 'spider' || (d.r && isAnimal(bo)))) breakObstacle(bo, true, d.r ? 'run' : undefined); }
     else if (t === 'x') { if (sfxRaw[d.k]) sfxRaw[d.k](+d.a || 0); }
     else if (t === 'm') { if (typeof d.x === 'string') toastRaw(d.x, clamp(+d.s || 2, 1, 4)); }
-    else if (t === 'pg') { mpSend({ t: 'pn', c: d.c }); }
+    else if (t === 'pg') { if (MP.host) { var pc = MP.conns.filter(function (c) { return c.me === from; })[0]; connSend(pc, { t: 'pn', c: d.c }); } else mpSend({ t: 'pn', c: d.c }); }
     else if (t === 'pn') { var rtt = performance.now() - (+d.c || 0); if (rtt > 0 && rtt < 3000) MP.owd = MP.owd ? MP.owd * 0.7 + rtt / 2000 * 0.3 : rtt / 2000; }
     else if (t === 'bird') {
       if (d.b && watching()) { G.bird = d.b; G.bird.t = 0; G.birdAway = !!d.away; }
@@ -3280,9 +3324,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function applySnap(d) {
     if (typeof d.gt === 'number' && isFinite(d.gt)) { var tdf = d.gt + (MP.owd || 0) - G.time; if (Math.abs(tdf) > 0.5) G.time = d.gt; else G.time += tdf * 0.25; }
     if (d.p !== MP.turn || typeof d.x !== 'number' || typeof d.y !== 'number') return;
-    var b = G.ball, i, k = 0, o;
+    var b = G.ball, i, k = 0, o, w;
     snapTarget = { x: d.x, y: d.y }; G.pois[d.p] = clamp(d.ps | 0, 0, 2);
-    if (Array.isArray(d.op) && isFinite(d.op[0]) && isFinite(d.op[1])) { var oj = 1 - MP.turn; PL[oj].x = +d.op[0]; PL[oj].y = +d.op[1]; }
+    if (Array.isArray(d.op)) for (i = 0; i < d.op.length; i++) { w = d.op[i]; if (Array.isArray(w) && PL[w[0]] && w[0] !== MP.turn && isFinite(w[1]) && isFinite(w[2])) { PL[w[0]].x = +w[1]; PL[w[0]].y = +w[2]; } }
     G.spAim = (Array.isArray(d.ai) && isFinite(d.ai[0]) && isFinite(d.ai[1])) ? { dx: +d.ai[0], dy: +d.ai[1] } : null;
     b.hidden = !!d.h; G.strokes = d.k | 0;
     if (STATES[d.s] && G.state !== d.s) {
@@ -3300,7 +3344,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function mpSnap() {
     var b = G.ball, o = [], i, ob;
     for (i = 0; i < G.obs.length; i++) { ob = G.obs[i]; if (isAnimal(ob)) o.push([r1(ob.x), r1(ob.y), Math.round((ob.kind === 'snake' ? ob.hd : ob.face) * 100) / 100]); }
-    mpSend({ t: 's', gt: Math.round(G.time * 1000) / 1000, p: MP.me, x: r1(b.x), y: r1(b.y), s: G.state, h: b.hidden ? 1 : 0, k: G.strokes, rk: G.resetKind, ps: G.pois[MP.me] | 0, op: oppBall() ? [r1(PL[1 - MP.me].x), r1(PL[1 - MP.me].y)] : 0, ai: (G.aim && G.state === 'aim') ? [Math.round(G.aim.cx - G.aim.ax), Math.round(G.aim.cy - G.aim.ay)] : 0, o: o });
+    var ob2 = oppBalls().map(function (p) { return [p.idx, r1(p.x), r1(p.y)]; });
+    mpSend({ t: 's', gt: Math.round(G.time * 1000) / 1000, p: MP.me, x: r1(b.x), y: r1(b.y), s: G.state, h: b.hidden ? 1 : 0, k: G.strokes, rk: G.resetKind, ps: G.pois[MP.me] | 0, op: ob2.length ? ob2 : 0, ai: (G.aim && G.state === 'aim') ? [Math.round(G.aim.cx - G.aim.ax), Math.round(G.aim.cy - G.aim.ay)] : 0, o: o });
   }
   function mirrorStep(dt) {
     var b = G.ball, k = Math.min(1, dt * 20), i, o;
@@ -3315,13 +3360,15 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   }
   function drawRestBall() {
     if (!MP.on || !MP.started || !MP.M || MP.over) return;
-    var j = 1 - MP.turn, p = PL[j];
-    if (MP.M.holed[j]) return;
-    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(p.x + 1.5, p.y + 2.5, R, R * 0.8, 0, 0, 6.2832); ctx.fill();
-    var gr = ctx.createRadialGradient(p.x - 2, p.y - 2, 0.5, p.x, p.y, R);
-    gr.addColorStop(0, BALLCOL[j][0]); gr.addColorStop(1, BALLCOL[j][1]);
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, 6.2832); ctx.fill();
-    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.stroke();
+    var j, p, gr;
+    for (j = 0; j < MP.n; j++) {
+      p = PL[j]; if (j === MP.turn || !p || MP.M.holed[j] || MP.out[j]) continue;
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(p.x + 1.5, p.y + 2.5, R, R * 0.8, 0, 0, 6.2832); ctx.fill();
+      gr = ctx.createRadialGradient(p.x - 2, p.y - 2, 0.5, p.x, p.y, R);
+      gr.addColorStop(0, BALLCOL[j][0]); gr.addColorStop(1, BALLCOL[j][1]);
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, 6.2832); ctx.fill();
+      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.stroke();
+    }
   }
 
   /* ----- lobby ----- */
@@ -3352,61 +3399,82 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       setTimeout(fin, 4500);
     });
   }
-  function peerGone() {
+  function connGone(c) {
     if (!MP.on) return;
-    if (MP.joined) mpPeerLeft();
-    else { var h = MP.host; mpLeave(); mpFail('The connection could not be made. Check that you pasted the right code, and try again with a fresh invite.'); }
+    if (MP.host) {
+      var was = c.joined;
+      c.joined = false; clearTimeout(c.goneT); clearTimeout(c.acceptT);
+      try { if (c.dc) { c.dc.onclose = null; c.dc.close(); } } catch (e) {}
+      try { if (c.pc) { c.pc.onconnectionstatechange = null; c.pc.close(); } } catch (e) {}
+      c.dc = null; c.pc = null;
+      if (MP.started) { if (was && !MP.out[c.me]) { mpSend({ t: 'forfeit', i: c.me }); mpForfeit(c.me); } return; }
+      MP.conns = MP.conns.filter(function (x) { return x !== c; });
+      MP.conns.forEach(function (x, i) { x.k = i; x.me = i + 1; });
+      if (was) sendRoster();
+      showHostCard();
+    } else if (MP.joined) mpPeerLeft();
+    else mpFail('The connection could not be made. Check that you pasted the right code, and try again with a fresh invite.');
   }
-  function newPC() {
+  function newPC(c) {
     var pc = new RTCPeerConnection(RTC_CFG);
     pc.onconnectionstatechange = function () {
       var st = pc.connectionState;
-      if (MP.pc !== pc) return;
-      clearTimeout(MP.goneT);
-      if (st === 'failed' || st === 'closed') peerGone();
-      else if (st === 'disconnected') MP.goneT = setTimeout(function () { if (MP.pc === pc && pc.connectionState !== 'connected') peerGone(); }, 5000);
+      if (c.pc !== pc) return;
+      clearTimeout(c.goneT);
+      if (st === 'failed' || st === 'closed') connGone(c);
+      else if (st === 'disconnected') c.goneT = setTimeout(function () { if (c.pc === pc && pc.connectionState !== 'connected') connGone(c); }, 5000);
     };
-    MP.pc = pc; return pc;
+    c.pc = pc; return pc;
   }
-  function wireDC(dc) {
-    MP.dc = dc;
+  function wireDC(c, dc) {
+    c.dc = dc;
+    if (!MP.host) MP.dc = dc;
     dc.onopen = function () {
-      if (MP.dc !== dc || MP.host) return;
-      mpSend({ t: 'hello' });
-      MP.helloT = setInterval(function () { if (MP.joined || !MP.on) { clearInterval(MP.helloT); return; } mpSend({ t: 'hello' }); }, 1500);
+      if (c.dc !== dc || !MP.host) return;
+      c.joined = true; c.status = ''; clearTimeout(c.acceptT);
+      connSend(c, { t: 'welcome', you: c.me, rounds: G.rounds }); sendRoster();
+      if (!MP.started) showHostCard();
     };
-    dc.onmessage = function (e) { var d; try { d = JSON.parse(e.data); } catch (x) { return; } onMsg({ data: d, peer: 'p', isMe: false }); };
-    dc.onclose = function () { if (MP.dc === dc) peerGone(); };
+    dc.onmessage = function (e) { var d; try { d = JSON.parse(e.data); } catch (x) { return; } onMsg(d, MP.host ? c.me : -1); };
+    dc.onclose = function () { if (c.dc === dc) connGone(c); };
   }
   function mpHostStart() {
-    mpLeave(); MP.host = true; MP.me = 0; MP.on = true; MP.status = '';
-    setOverlay('<div class="card"><h3>Making your invite…</h3><p>This takes a few seconds.</p></div>');
-    try {
-      var pc = newPC(); wireDC(pc.createDataChannel('sg'));
-      pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () { return gatherIce(pc); }).then(function () { return packDesc(pc.localDescription); })
-        .then(function (code) { if (MP.pc !== pc) return; MP.invite = code; showHostCard(); })
-        .catch(function () { mpLeave(); mpFail('Could not set up a direct connection in this browser.'); });
-    } catch (e) { mpLeave(); mpFail('Could not set up a direct connection in this browser.'); }
+    mpLeave(); MP.host = true; MP.me = 0; MP.on = true; MP.status = ''; MP.conns = [];
+    addSlot();
   }
-  function mpHostAccept(code) {
-    var pc = MP.pc; if (!pc) return;
+  function addSlot() {
+    if (MP.conns.length >= 3) return;
+    var k = MP.conns.length, c = { k: k, me: k + 1, pc: null, dc: null, invite: '', txt: '', joined: false, status: '', building: true };
+    MP.conns.push(c);
+    function bad() { c.building = false; c.status = 'Could not set up a direct connection in this browser.'; showHostCard(); }
+    try {
+      var pc = newPC(c); wireDC(c, pc.createDataChannel('sg'));
+      pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () { return gatherIce(pc); }).then(function () { return packDesc(pc.localDescription); })
+        .then(function (code) { if (c.pc !== pc) return; c.invite = code; c.building = false; showHostCard(); }).catch(bad);
+    } catch (e) { bad(); }
+    showHostCard();
+  }
+  function saveBoxes() { MP.conns.forEach(function (c) { var e = $('replyIn' + c.k); if (e) c.txt = e.value; }); }
+  function mpHostAccept(k, code) {
+    var c = MP.conns[k]; if (!c || !c.pc) return;
+    var pc = c.pc;
     unpackDesc(code).then(function (d) {
       if (d.type !== 'answer') throw new Error('bad');
       return pc.setRemoteDescription(d);
     }).then(function () {
-      setOverlay('<div class="card"><h3>Connecting…</h3><p>Setting up the link to your friend.</p><div class="actions"><button class="btn secondary" type="button" data-act="menu">Cancel</button></div></div>');
-      clearTimeout(MP.acceptT);
-      MP.acceptT = setTimeout(function () { if (MP.on && !MP.joined && MP.host) { MP.status = 'No connection yet. Check the reply code and try again.'; showHostCard(); } }, 20000);
-    }).catch(function () { MP.status = 'That reply code did not work. Copy the whole code your friend sent.'; showHostCard(); });
+      c.status = 'Connecting…'; showHostCard();
+      clearTimeout(c.acceptT);
+      c.acceptT = setTimeout(function () { if (MP.on && MP.host && !c.joined && c.pc === pc) { c.status = 'No connection yet. Check the reply code and try again.'; showHostCard(); } }, 20000);
+    }).catch(function () { c.status = 'That reply code did not work. Copy the whole code your friend sent.'; showHostCard(); });
   }
   function mpGuestReply(code) {
     unpackDesc(code).then(function (d) {
       if (d.type !== 'offer') throw new Error('bad');
       mpLeave(); MP.host = false; MP.me = 1; MP.on = true; MP.status = '';
       setOverlay('<div class="card"><h3>Making your reply…</h3><p>This takes a few seconds.</p></div>');
-      var pc = newPC(); pc.ondatachannel = function (e) { wireDC(e.channel); };
+      var up = MP.up = {}, pc = newPC(up); MP.pc = pc; pc.ondatachannel = function (e) { wireDC(up, e.channel); };
       return pc.setRemoteDescription(d).then(function () { return pc.createAnswer(); }).then(function (a) { return pc.setLocalDescription(a); }).then(function () { return gatherIce(pc); }).then(function () { return packDesc(pc.localDescription); })
-        .then(function (rc) { if (MP.pc !== pc) return; MP.reply = rc; showReplyCard(); });
+        .then(function (rc) { if (up.pc !== pc) return; MP.reply = rc; showReplyCard(); });
     }).catch(function () { var keep = MP.prefill; mpLeave(); MP.prefill = keep; MP.status = 'That invite code did not work. Copy the whole code your friend sent.'; showJoinCard(); });
   }
   function copyText(text, btn) {
@@ -3417,52 +3485,53 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback); else fallback();
   }
   function mpLeave() {
-    clearInterval(MP.helloT); clearTimeout(MP.goneT); clearTimeout(MP.acceptT);
-    var pc = MP.pc, dc = MP.dc;
-    MP.pc = null; MP.dc = null; MP.on = false; MP.started = false; MP.joined = false; MP.peer = null; MP.host = false; MP.M = null; MP.over = false; MP.status = ''; MP.invite = ''; MP.reply = ''; MP.prefill = ''; snapTarget = null;
-    try { if (dc) { dc.onclose = null; dc.close(); } } catch (e) {}
-    try { if (pc) { pc.onconnectionstatechange = null; pc.close(); } } catch (e) {}
+    var list = MP.conns.slice(), up = MP.up, i;
+    if (up) list.push(up);
+    list.forEach(function (c) { clearTimeout(c.goneT); clearTimeout(c.acceptT); try { if (c.dc) { c.dc.onclose = null; c.dc.close(); } } catch (e) {} try { if (c.pc) { c.pc.onconnectionstatechange = null; c.pc.close(); } } catch (e) {} });
+    MP.conns = []; MP.up = null; MP.pc = null; MP.dc = null; MP.on = false; MP.started = false; MP.joined = false; MP.host = false; MP.M = null; MP.over = false; MP.status = ''; MP.invite = ''; MP.reply = ''; MP.prefill = ''; MP.out = []; snapTarget = null;
     var bar = $('mpbar'); if (bar) bar.hidden = true;
   }
   function mpPeerLeft() {
     if (MP.over && G.state === 'over') return;
     G.after = null; G.state = 'between'; MP.started = false; MP.over = true;
-    setOverlay('<div class="card"><h3>Friend left</h3><p>The other player left the game.</p><div class="actions"><button class="btn" type="button" data-act="menu">Back to menu</button></div></div>');
+    setOverlay('<div class="card"><h3>Host left</h3><p>The host left the game.</p><div class="actions"><button class="btn" type="button" data-act="menu">Back to menu</button></div></div>');
   }
   function mpFail(msg) {
     setOverlay('<div class="card"><h3>Can\'t connect</h3><p>' + msg + '</p><div class="actions"><button class="btn" type="button" data-act="menu">Back</button></div></div>');
   }
   function showHostCard() {
-    if (MP.joined) {
-      setOverlay('<div class="card"><span class="eyebrow">Two players</span><h3>Friend connected</h3><p>' + G.rounds + ' holes. The first to pot scores 2, the other gets up to 3 shots to match for 1.</p>' +
-        '<div class="actions"><button class="btn" type="button" data-act="mpstart">Start game</button><button class="btn secondary" type="button" data-act="menu">Cancel</button></div></div>');
-      return;
-    }
-    setOverlay('<div class="card"><span class="eyebrow">Two players</span><h3>Invite a friend</h3>' +
-      '<p><b>1.</b> Send your friend the invite link. They open it and send you back a reply code.</p>' +
-      '<div class="mprow"><button class="btn secondary" type="button" data-act="mpcopylink">Copy invite link</button><button class="btn secondary" type="button" data-act="mpcopycode">Copy code only</button></div>' +
-      '<p><b>2.</b> Paste their reply code here.</p><textarea id="replyIn" class="codebox" rows="3" spellcheck="false" placeholder="Reply code…"></textarea>' +
-      (MP.status ? '<p style="color:var(--accent)">' + MP.status + '</p>' : '') +
-      '<div class="actions"><button class="btn" type="button" data-act="mpaccept">Connect</button><button class="btn secondary" type="button" data-act="menu">Cancel</button></div></div>');
+    var h = '', n = joinedCount();
+    MP.conns.forEach(function (c) {
+      var inner;
+      if (c.joined) inner = '<span class="st">Connected ✓</span>';
+      else if (c.building) inner = '<span class="st">Making invite…</span>';
+      else inner = '<div class="mprow"><button class="btn secondary" type="button" data-act="mpcopylink" data-k="' + c.k + '">Copy invite link</button><button class="btn secondary" type="button" data-act="mpcopycode" data-k="' + c.k + '">Copy code only</button></div>' +
+        '<textarea id="replyIn' + c.k + '" class="codebox" rows="2" spellcheck="false" placeholder="Paste their reply code…">' + (c.txt || '') + '</textarea>' +
+        '<button class="btn" type="button" data-act="mpaccept" data-k="' + c.k + '">Connect</button>';
+      h += '<div class="slot"><b>Player ' + (c.me + 1) + '</b>' + (c.status ? '<span class="st">' + c.status + '</span>' : '') + inner + '</div>';
+    });
+    setOverlay('<div class="card"><span class="eyebrow">Online game · up to 4 players</span><h3>' + (n ? (n + 1) + ' players in' : 'Invite friends') + '</h3>' +
+      '<p>Send each friend their own invite link. They open it and send you back a reply code. ' + G.rounds + ' holes: first to pot scores 2, everyone else gets up to 3 shots to match for 1.</p>' + h +
+      '<div class="actions">' + (n ? '<button class="btn" type="button" data-act="mpstart">Start game</button>' : '') + (MP.conns.length < 3 ? '<button class="btn secondary" type="button" data-act="mpaddslot">Add another player</button>' : '') + '<button class="btn secondary" type="button" data-act="menu">Cancel</button></div></div>');
   }
   function showWaitCard() {
-    setOverlay('<div class="card"><span class="eyebrow">Two players</span><h3>You are in</h3><p>Connected. Waiting for the host to start a ' + G.rounds + ' hole game…</p><div class="actions"><button class="btn secondary" type="button" data-act="menu">Leave</button></div></div>');
+    setOverlay('<div class="card"><span class="eyebrow">Online game</span><h3>You are in</h3><p>Connected as Player ' + (MP.me + 1) + '. ' + MP.n + ' players so far. Waiting for the host to start a ' + G.rounds + ' hole game…</p><div class="actions"><button class="btn secondary" type="button" data-act="menu">Leave</button></div></div>');
   }
   function showJoinCard() {
-    setOverlay('<div class="card"><span class="eyebrow">Two players</span><h3>Join a game</h3><p>Paste the invite code your friend sent (or open their invite link).</p>' +
+    setOverlay('<div class="card"><span class="eyebrow">Online game</span><h3>Join a game</h3><p>Paste the invite code your friend sent (or open their invite link).</p>' +
       '<textarea id="invIn" class="codebox" rows="3" spellcheck="false" placeholder="Invite code…">' + (MP.prefill || '') + '</textarea>' +
       (MP.status ? '<p style="color:var(--accent)">' + MP.status + '</p>' : '') +
       '<div class="actions"><button class="btn" type="button" data-act="mpreply">Make reply code</button><button class="btn secondary" type="button" data-act="menu">Back</button></div></div>');
   }
   function showReplyCard() {
-    setOverlay('<div class="card"><span class="eyebrow">Two players</span><h3>Send this reply</h3><p>Send this reply code back to your friend. They paste it and tap Connect.</p>' +
+    setOverlay('<div class="card"><span class="eyebrow">Online game</span><h3>Send this reply</h3><p>Send this reply code back to the host. They paste it and tap Connect.</p>' +
       '<textarea id="repOut" class="codebox" rows="3" readonly>' + MP.reply + '</textarea>' +
-      '<div class="actions"><button class="btn" type="button" data-act="mpcopyreply">Copy reply code</button><button class="btn secondary" type="button" data-act="menu">Cancel</button></div><p>Waiting for your friend to connect…</p></div>');
+      '<div class="actions"><button class="btn" type="button" data-act="mpcopyreply">Copy reply code</button><button class="btn secondary" type="button" data-act="menu">Cancel</button></div><p>Waiting for the host to connect…</p></div>');
   }
   overlay.addEventListener('click', function (e) {
     var el = e.target.closest('[data-act]');
     if (!el) return;
-    var act = el.getAttribute('data-act');
+    var act = el.getAttribute('data-act'), k = +el.getAttribute('data-k') || 0, c;
     if (act === 'mpcreate') { mpHostStart();
     } else if (act === 'mpjoin') {
       mpLeave(); MP.status = ''; showJoinCard();
@@ -3471,14 +3540,16 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       if (!/SG[01]\./.test(ic)) { MP.prefill = ic; MP.status = 'Paste the invite code first.'; showJoinCard(); return; }
       mpGuestReply(ic);
     } else if (act === 'mpaccept') {
-      var rc = ($('replyIn') || {}).value || '';
-      if (!/SG[01]\./.test(rc)) { MP.status = 'Paste the reply code first.'; showHostCard(); return; }
-      mpHostAccept(rc);
-    } else if (act === 'mpcopylink') { copyText(location.href.split('#')[0] + '#join=' + MP.invite, el);
-    } else if (act === 'mpcopycode') { copyText(MP.invite, el);
+      saveBoxes(); c = MP.conns[k];
+      var rc = ($('replyIn' + k) || {}).value || '';
+      if (!/SG[01]\./.test(rc)) { if (c) c.status = 'Paste the reply code first.'; showHostCard(); return; }
+      mpHostAccept(k, rc);
+    } else if (act === 'mpaddslot') { saveBoxes(); addSlot();
+    } else if (act === 'mpcopylink') { c = MP.conns[k]; if (c) copyText(location.href.split('#')[0] + '#join=' + c.invite, el);
+    } else if (act === 'mpcopycode') { c = MP.conns[k]; if (c) copyText(c.invite, el);
     } else if (act === 'mpcopyreply') { copyText(MP.reply, el);
     } else if (act === 'mpstart' || act === 'mpagain') {
-      if (MP.host && MP.joined) { G.lastTheme = null; mpHostLevel(0); }
+      if (MP.host && joinedCount() > 0) { G.lastTheme = null; seatPlayers(); mpHostLevel(0); }
     } else if (act === 'mpnext') {
       if (MP.host) mpHostLevel(G.idx + 1);
     } else if (act === 'mpfinal') {
