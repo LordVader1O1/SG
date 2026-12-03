@@ -896,7 +896,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   BIOMES.forEach(function (b) { b.wind = (b.id === 'snow' || b.id === 'desert' || b.id === 'beach') ? WIND_DARK : WIND_LIGHT; });
   var ANIMALS = {
     hedgehog: { r: 11, spd: [46, 70] }, duck: { r: 11, spd: [34, 52] }, lizard: { r: 8, spd: [60, 90] }, snake: { r: 9, spd: [50, 80] },
-    frog: { r: 9, spd: [45, 70] }, croc: { r: 16, spd: [26, 40] }, reindeer: { r: 15, spd: [55, 85] }, bear: { r: 17, spd: [28, 44] },
+    frog: { r: 9, spd: [45, 70] }, croc: { r: 32, spd: [26, 40] }, reindeer: { r: 15, spd: [55, 85] }, bear: { r: 17, spd: [28, 44] },
     bat: { r: 8, spd: [70, 110] }, spider: { r: 9, spd: [40, 70] }, cat: { r: 14, spd: [45, 75] }
   };
   var ANIM_OF = { meadow: ['hedgehog', 'duck'], forest: ['hedgehog', 'duck'], city: ['hedgehog', 'duck'], beach: ['duck', 'lizard'], jungle: ['frog', 'snake'],
@@ -2351,6 +2351,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       ctx.fillStyle = '#e8f5c8'; ctx.beginPath(); ctx.arc(7.5, -3.4, 2.1, 0, 6.2832); ctx.arc(7.5, 3.4, 2.1, 0, 6.2832); ctx.fill();
       ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(8.2, -3.4, 1, 0, 6.2832); ctx.arc(8.2, 3.4, 1, 0, 6.2832); ctx.fill();
     } else if (k === 'croc') {
+      ctx.scale(2, 2);
       w = Math.sin(t * 3 + o.seed) * 2;
       ctx.fillStyle = '#4a7536';
       ctx.beginPath(); ctx.moveTo(-8, -5); ctx.quadraticCurveTo(-20, w - 3, -30, w); ctx.quadraticCurveTo(-20, w + 3, -8, 5); ctx.closePath(); ctx.fill();
@@ -4145,11 +4146,15 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     road: function (L, rng, hz) {
       var lane = hzFullLane(L, rng, hz, 'road', 2) || hzLane(L, rng, hz, 'road', 2, 7), d, n, i, truck;
       if (!lane) return false;
+      /* every vehicle in a direction shares one speed and one loop length and they are spaced evenly round it, so none can catch up with or pass through another */
       for (d = 0; d < 2; d++) {
+        var rs = 150 + rng() * 100, rgap = 160 + rng() * 260, rC = lane.len + 74 + rgap, rb = rng() * rC, it;
         n = clamp(Math.round(lane.len / 380 + rng()), 1, 4);
+        n = Math.max(1, Math.min(n, Math.floor(rC / 190)));
         for (i = 0; i < n; i++) {
           truck = rng() < 0.3;
-          hzItem(lane, { dir: d ? -1 : 1, lat: d ? 20 : 60, spd: (truck ? 120 : 150) + rng() * 120, len: truck ? 74 : 40, wid: 24, truck: truck, col: Math.floor(rng() * 6), gap: 140 + rng() * 300, off: rng() * 1500 });
+          hzItem(lane, { dir: d ? -1 : 1, lat: d ? 20 : 60, spd: rs, len: truck ? 74 : 40, wid: 24, truck: truck, col: Math.floor(rng() * 6), gap: rgap, off: rb + i * rC / n });
+          it = lane.items[lane.items.length - 1]; it.C = rC;
         }
       }
       return true;
@@ -4165,7 +4170,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       var lane = hzFullLane(L, rng, hz, 'cart', 1) || hzLane(L, rng, hz, 'cart', 1, 6), n, i, dir;
       if (!lane) return false;
       dir = rng() < 0.5 ? 1 : -1; n = clamp(Math.round(lane.len / 420 + rng()), 1, 3);
-      for (i = 0; i < n; i++) hzItem(lane, { dir: dir, lat: 20, spd: 120 + rng() * 55, len: 34, wid: 24, gap: 160 + rng() * 260, off: rng() * 1500 });
+      var cs = 120 + rng() * 55, cg = 160 + rng() * 260, cC = lane.len + 34 + cg, cb = rng() * cC;
+      n = Math.max(1, Math.min(n, Math.floor(cC / 150)));
+      for (i = 0; i < n; i++) { hzItem(lane, { dir: dir, lat: 20, spd: cs, len: 34, wid: 24, gap: cg, off: cb + i * cC / n }); lane.items[lane.items.length - 1].C = cC; }
       return true;
     },
     tide: function (L, rng, hz) {
