@@ -228,6 +228,16 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .coinsum div { flex: 1; text-align: center; border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 4px; }
 .coinsum b { display: block; font-size: calc(20px * var(--ts, 1)); }
 .coinsum span { font-size: calc(12px * var(--ts, 1)); }
+
+.gtabs { display: flex; gap: 6px; flex-wrap: wrap; position: sticky; top: 0; background: var(--bg, #f3f7ef); padding: 2px 0 8px; z-index: 1; }
+.gtabs button { font: inherit; font-weight: 700; font-size: calc(13px * var(--ts, 1)); color: var(--ink); background: transparent; border: 1.5px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.gtabs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.gbody { max-height: min(62vh, 560px); overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; display: flex; flex-direction: column; gap: 10px; }
+.gbody h4 { margin: 8px 0 0; font-size: calc(12px * var(--ts, 1)); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.gbody .legend { grid-template-columns: 1fr; }
+.gbody .ic { width: 28px; height: 28px; display: grid; place-items: center; font-size: 20px; line-height: 1; }
+.gbody .tag { display: inline-block; font-size: calc(11px * var(--ts, 1)); font-weight: 700; border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; margin: 3px 4px 0 0; color: var(--muted); }
+.gdcard { width: min(100%, 560px); }
 .sw.coin { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3a8 0 14%, #ffd23f 30% 62%, #b9871c 70%); }
 .sw.glow { border-radius: 50%; background: radial-gradient(circle, #ffffff 0 22%, #9ff3ff 38% 55%, #ffe27a 66%, rgba(255,226,122,0.2) 80%); box-shadow: 0 0 8px 2px rgba(120,230,255,0.8); }
 .sw.wind { background: #7fb4dc; display: grid; place-items: center; color: #fff; font-weight: 800; line-height: 1; }
@@ -243,6 +253,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     <div class="tools">
       <button class="ghost" id="menuBtn" type="button">Menu</button>
       <button class="ghost" id="soundBtn" type="button" aria-pressed="true">Sound on</button>
+      <button class="ghost" id="guideBtn" type="button">Guide</button>
       <button class="ghost" id="setBtn" type="button">Settings</button>
     </div>
   </header>
@@ -271,20 +282,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     <div class="overlay" id="overlay" hidden></div>
   </div>
 
-  <section class="guide" aria-labelledby="guideHead">
+  <section class="guide" id="guideSec" aria-labelledby="guideHead">
     <h2 class="eyebrow" id="guideHead">Course guide</h2>
-    <ul class="legend">
-      <li><i class="sw grass"></i><div><b>Long grass</b><span>Slows the ball a lot and hides it a little.</span></div></li>
-      <li><i class="sw mud"></i><div><b>Mud</b><span>Slows it to a crawl.</span></div></li>
-      <li><i class="sw concrete"></i><div><b>Concrete</b><span>Smooth and fast. The ball rolls much further, so ease off.</span></div></li>
-      <li><i class="sw water"></i><div><b>Water</b><span>That shot is wasted. Ball returns to where you last hit from.</span></div></li>
-      <li><i class="sw pit"></i><div><b>Pits</b><span>Sinkholes and burrows. You fall in and restart from the tee box.</span></div></li>
-      <li><i class="sw nest"></i><div><b>Bird nest</b><span>A bird swoops in and grabs your ball. It usually drops it somewhere else, but sometimes it flies off with it and you restart the hole.</span></div></li>
-      <li><i class="sw coin"></i><div><b>Gold coin</b><span>Roll over it for +1 point. They sit still.</span></div></li>
-      <li><i class="sw glow"></i><div><b>Glowing coin</b><span>Rare and it drifts about. Catch it for +1 point and an extra shot.</span></div></li>
-      <li><i class="sw wind"></i><div><b>Wind</b><span>Pushes a rolling ball the way the streaks blow.</span></div></li>
-      <li><i class="sw rock"></i><div><b>Obstacles</b><span>Rocks, stumps, logs and trees of every size, plus wandering animals that change with the biome (crocodiles, polar bears and spiders eat your ball (but die if you hit them), snakes poison it), and spinning fans of every size. Some courses add extra dangers (big tidal waves on beaches, roads, trains, mine carts, geysers, tornadoes, cats, thunderstorms), and ramps that jump you toward the hole. Crates and ice blocks smash when hit. Cave webs trap your ball (escape with a full power shot) and spiders eat trapped balls. Every course is generated fresh: mazes, caves, spirals and more.</span></div></li>
-    </ul>
+    <div id="guideHost"></div>
   </section>
 </main>
 
@@ -1102,7 +1102,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       return { x: x0 * CS, y: y0 * CS, w: (x1 - x0 + 1) * CS, h: (y1 - y0 + 1) * CS };
     }
 
-    var weights = [['longgrass', 3], ['mud', 0.9], ['concrete', 2], ['wind', 2 + d * 2], ['water', d >= 0.1 ? 0.9 : 0], ['pit', d >= 0.1 ? 3 : 0], ['nest', d >= 0.1 ? 3 : 0]];
+    var weights = [['longgrass', 3], ['mud', 0], ['concrete', 2], ['wind', 2 + d * 2], ['water', d >= 0.1 ? 0.9 : 0], ['pit', d >= 0.1 ? 3 : 0], ['nest', d >= 0.1 ? 3 : 0]];
     weights.forEach(function (e) { e[1] *= (bio.w[e[0] === 'concrete' ? 'concrete' : e[0]] || 1); });
     var wsum = 0; weights.forEach(function (e) { wsum += e[1]; });
     function pickType() { var r = R_.f() * wsum, j; for (j = 0; j < weights.length; j++) { r -= weights[j][1]; if (r <= 0) return weights[j][0]; } return 'longgrass'; }
@@ -1333,7 +1333,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 
   function loadLevel(i, seed) {
     var L, obs, t, sd;
-    G.coinN = 0; G.coinPts = 0; G.coinG = 0; G.coinW = 0; G.pois = [0, 0]; G.snare = null; G.spring = null; G.brk = null; G.ev = { water: 0, eaten: 0, stolen: 0, pit: 0, poison: 0, web: 0, wind: 0, mud: 0, killed: 0 }; G.windRun = 0; G.mudRun = 0; G.air = null; G.hzCd = 0;
+    G.shotFlag = false; G.bank = 0; G.coinN = 0; G.coinPts = 0; G.coinG = 0; G.coinW = 0; G.pois = [0, 0]; G.snare = null; G.spring = null; G.brk = null; G.ev = { water: 0, eaten: 0, stolen: 0, pit: 0, poison: 0, web: 0, wind: 0, mud: 0, killed: 0 }; G.windRun = 0; G.mudRun = 0; G.air = null; G.hzCd = 0;
     for (t = 0; t < 10; t++) {
       sd = seed === undefined ? undefined : ((seed + t * 104729) >>> 0);
       L = generateLevel(i, G.rounds, G.lastTheme, undefined, sd);
@@ -1806,9 +1806,17 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       if (typeof d[0] === 'number' && typeof d[1] === 'number') setWind(regs[i], ((d[0] | 0) % 8 + 8) % 8, clamp(d[1], 100, 450));
     }
   }
+  /* the ball was moved by wind, an animal, a tornado or a cat rather than by a shot: when it comes to rest the player still has their turn */
+  function resumeAim() {
+    if (G.shotFlag) { G.shotFlag = false; return false; }
+    G.state = 'aim'; G.aim = null; G.pinT = 0; G.settleT = 0; G.pinned = false; G.fastFlag = false; G.ball.vx = 0; G.ball.vy = 0;
+    updateHUD();
+    return true;
+  }
   function handle(r) {
     var b = G.ball, L = G.L;
     if (r !== 'sink') windShift();
+    if (r === 'snared' && !G.shotFlag) { var w0 = G.snareBy; G.snare = w0; G.ev.web++; b.x = w0.x; b.y = w0.y; b.vx = 0; b.vy = 0; G.safe = { x: w0.x, y: w0.y }; burst(b.x, b.y, '#f0f0f8', 8, 50, 0.4); sfx.snare(); toast('Caught in a spider web! Only a full power shot breaks free.', 3); resumeAim(); return; }
     if (r === 'snared') {
       var w = G.snareBy; G.snare = w; G.ev.web++; b.x = w.x; b.y = w.y; b.vx = 0; b.vy = 0; G.safe = { x: w.x, y: w.y };
       burst(b.x, b.y, '#f0f0f8', 8, 50, 0.4); sfx.snare();
@@ -1826,6 +1834,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       return;
     }
     if (r === 'stop') {
+      if (resumeAim()) return;
       if (MP.on) { shotDone('stop'); return; }
       settleShot();
     } else if (r === 'sink') {
@@ -1905,6 +1914,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var b = G.ball, k = G.resetKind, to = k === 'water' ? G.safe : ((k === 'pit' || k === 'eaten' || k === 'killed') ? G.tee : ((G.birdAway && MP.on) ? G.tee : (G.drop || G.tee)));
     b.x = to.x; b.y = to.y; b.vx = 0; b.vy = 0; b.hidden = false; G.settleT = 0;
     if (k === 'nest') { G.landT = 0.3; burst(b.x, b.y, '#d8c9a0', 8, 50, 0.4); }
+    if (resumeAim()) { G.safe = { x: b.x, y: b.y }; return; }
     if (MP.on) { shotDone('stop'); return; }
     settleShot();
   }
@@ -3032,7 +3042,6 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     for (i = 0; i < MP.n; i++) h += '<div class="chip' + (live && MP.turn === i ? ' active' : '') + (MP.out[i] ? ' out' : '') + '"><i class="dot" style="background:' + BALLCOL[i][0] + '"></i>' + (i === MP.me ? 'You' : 'P' + (i + 1)) + ' <b>' + MP.tot[i] + '</b></div>';
     bar.innerHTML = h + '<div class="turn" id="turnTxt" aria-live="polite"></div>';
     t = MP.over || G.state === 'between' ? 'Hole over' : (act ? 'Your turn' : pname(MP.turn) + "'s turn");
-    if (!MP.over && MP.M.first >= 0 && MP.M.gr) { var g = MP.M.gr[MP.turn] | 0; if (g > 0) t += ' · ' + g + (g === 1 ? ' shot left to match' : ' shots left to match'); }
     if (!MP.over && G.state === 'aim') {
       left = Math.max(0, Math.ceil(TURN_SECS - (MP.tIdle || 0))); idl = (MP.M.idle || [])[MP.turn] || 0;
       t += ' · ' + left + 's';
@@ -3052,7 +3061,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function oppBalls() {
     var a = [], j;
     if (!MP.on || !MP.started || !MP.M || MP.over || MP.turn !== MP.me) return a;
-    for (j = 0; j < MP.n; j++) if (j !== MP.me && !MP.M.holed[j] && !MP.out[j] && PL[j]) a.push(PL[j]);
+    for (j = 0; j < MP.n; j++) if (j !== MP.me && !MP.M.holed[j] && !MP.out[j] && PL[j] && !PL[j].sunk) a.push(PL[j]);
     return a;
   }
   function oppBall() {
@@ -3065,6 +3074,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var j = p.idx, M = MP.M, h = (M.tee && M.tee[j]) ? { x: M.tee[j][0], y: M.tee[j][1] } : startPos(j);
     burst(p.x, p.y, '#ffffff', 10, 90, 0.5); p.x = h.x; p.y = h.y; p.vx = 0; p.vy = 0; p.rx = h.x; p.ry = h.y; p.safe = { x: h.x, y: h.y };
     if (why) toast(why, 2.4);
+  }
+  /* a waiting ball that is knocked into the hole is potted: it counts as that player holing out */
+  function oppSink(p) {
+    p.sunk = true; p.x = G.L.hole.x; p.y = G.L.hole.y; p.vx = 0; p.vy = 0; p.rx = p.x; p.ry = p.y;
+    burst(p.x, p.y, '#ffffff', 14, 110, 0.7); sfx.sink();
+    toast(pname(p.idx) + ' was knocked into the hole!', 2.6);
   }
   function oppRevert(p) { burst(p.x, p.y, '#bfe3ff', 8, 70, 0.5); if (sfx.splash) sfx.splash(); p.x = p.rx !== undefined ? p.rx : p.x; p.y = p.ry !== undefined ? p.ry : p.y; p.vx = 0; p.vy = 0; }
   /* hazards act on the waiting player's ball too, so things happen to it while it is not their turn */
@@ -3152,7 +3167,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
         if (L.bio.id === 'volcano') oppHome(p, 'A ball fell in the lava and went back to its start.'); else oppRevert(p);
         return;
       }
-      if (Math.hypot(p.x - L.hole.x, p.y - L.hole.y) < R + 8) { oppRevert(p); return; }
+      if (Math.hypot(p.x - L.hole.x, p.y - L.hole.y) < R + 8) { oppSink(p); return; }
       for (z = 0; z < L.zones.length; z++) { if (L.zones[z].type === 'pit' && Math.hypot(p.x - (L.zones[z].x + L.zones[z].w / 2), p.y - (L.zones[z].y + L.zones[z].h / 2)) < L.zones[z].w / 2) { oppHome(p, 'A ball fell down a pit and went back to its start.'); return; } }
     }
     if (Math.hypot(p.vx, p.vy) > STOP) p.busyT = (p.busyT || 0) + dt; else p.busyT = 0;
@@ -3169,12 +3184,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (d.i === 0) { MP.tot = []; MP.out = []; for (i = 0; i < n; i++) { MP.tot.push(0); MP.out.push(false); } MP.rows = []; }
     loadLevel(d.i, d.seed);
     if (d.ck !== undefined && courseSum(G.L) !== d.ck) { toastRaw('Courses did not match between your devices. Try a new game.', 4); }
-    M = { turn: d.i % n, strokes: [], holed: [], first: -1, gr: [], rp: [], cg: [], cw: [], pos: [], idle: [], placed: [], tee: [] };
+    M = { turn: d.i % n, bk: [], strokes: [], holed: [], first: -1, gr: [], rp: [], cg: [], cw: [], pos: [], idle: [], placed: [], tee: [] };
     PL = [];
     for (i = 0; i < n; i++) {
       var sp = startPos(i);
       PL.push({ x: sp.x, y: sp.y, vx: 0, vy: 0, idx: i, safe: { x: sp.x, y: sp.y } });
-      M.strokes.push(0); M.holed.push(false); M.gr.push(0); M.rp.push(0); M.cg.push(0); M.cw.push(0); M.pos.push([sp.x, sp.y]); M.idle.push(0); M.placed.push(false); M.tee.push(null);
+      M.strokes.push(0); M.bk.push(0); M.holed.push(false); M.gr.push(0); M.rp.push(0); M.cg.push(0); M.cw.push(0); M.pos.push([sp.x, sp.y]); M.idle.push(0); M.placed.push(false); M.tee.push(null);
     }
     for (i = 0; i < n && MP.out[M.turn]; i++) M.turn = (M.turn + 1) % n;
     MP.M = M; MP.started = true; MP.over = false;
@@ -3184,26 +3199,31 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var p = PL[i], M = MP.M, k, o;
     MP.turn = i; MP.snapT = 0; snapTarget = null; MP.tIdle = 0; MP.lastSec = -1;
     G.ball = { x: p.x, y: p.y, vx: 0, vy: 0, hidden: false }; G.snare = webBySeed(p.snare);
-    G.strokes = M.strokes[i]; G.safe = p.safe || { x: p.x, y: p.y }; G.tee = (M.tee && M.tee[i]) ? { x: M.tee[i][0], y: M.tee[i][1] } : startPos(i); G.spAim = null;
-    G.pinT = 0; G.settleT = 0; G.pinned = false; G.aim = null; G.after = null; G.bird = null; G.fastFlag = false; G.stickBy = null; MP.pendDone = null; PL.forEach(function (q) { q.vx = q.vy = 0; q.ghost = true; });
+    G.shotFlag = false; G.strokes = M.strokes[i]; G.bank = (M.bk && M.bk[i]) | 0; G.safe = p.safe || { x: p.x, y: p.y }; G.tee = (M.tee && M.tee[i]) ? { x: M.tee[i][0], y: M.tee[i][1] } : startPos(i); G.spAim = null;
+    G.pinT = 0; G.settleT = 0; G.pinned = false; G.aim = null; G.after = null; G.bird = null; G.fastFlag = false; G.stickBy = null; MP.pendDone = null; (G.L.coins || []).forEach(function (c) { c.vx = 0; c.vy = 0; }); PL.forEach(function (q) { q.vx = q.vy = 0; q.ghost = true; });
     G.state = (M.placed && !M.placed[i] && M.strokes[i] === 0 && Math.hypot(p.x - G.L.tee.x - G.L.tee.w / 2, p.y - G.L.tee.y - G.L.tee.h / 2) <= G.L.tee.r + 2) ? 'place' : 'aim';
     for (k = 0; k < G.obs.length; k++) { o = G.obs[k]; if (isAnimal(o)) { if (o.tx !== undefined) { o.x = o.tx; o.y = o.ty; } o.hd = o.face; } if (o.fly && o.fly.cap) o.fly = null; o.twT = null; if (!isFinite(o.x) || !isFinite(o.y)) { o.x = o.tx || G.tee.x; o.y = o.ty || G.tee.y; } }
     updateHUD();
     if (i === MP.me) toastRaw('Your shot!', 1.2);
   }
   /* who can still shoot this hole: not out, not holed, shots left, and (once someone has potted) a match shot left */
-  function canPlay(M, i, lim) { return !MP.out[i] && !M.holed[i] && M.strokes[i] < lim && (M.first < 0 || (M.gr[i] | 0) > 0); }
+  function canPlay(M, i, lim) { return !MP.out[i] && !M.holed[i] && M.strokes[i] < lim; }
   function nextPlayer(M, from, lim) { var k, j; for (k = 1; k <= MP.n; k++) { j = (from + k) % MP.n; if (canPlay(M, j, lim)) return j; } return -1; }
   /* the player who just shot decides what happens next and tells everyone */
   function mpEndShot(holed) {
     var me = MP.me, M = MP.M, lim = G.L.limit, res = null, j, nx;
-    M.strokes[me] = G.strokes; M.pos[me] = [r1(G.ball.x), r1(G.ball.y)]; M.idle[me] = 0;
+    M.strokes[me] = G.strokes; if (M.bk) M.bk[me] = G.bank | 0; M.pos[me] = [r1(G.ball.x), r1(G.ball.y)]; M.idle[me] = 0;
     for (j = 0; j < MP.n; j++) if (j !== me && !M.holed[j] && !MP.out[j]) { M.pos[j] = [r1(PL[j].x), r1(PL[j].y)]; PL[j].vx = 0; PL[j].vy = 0; PL[j].safe = { x: PL[j].x, y: PL[j].y }; }
     if (holed) {
       M.holed[me] = true; M.gr[me] = 0;
       if (M.first < 0) { M.first = me; M.rp[me] += 2; for (j = 0; j < MP.n; j++) if (j !== me) M.gr[j] = Math.max(0, Math.min(3, lim - M.strokes[j])); }
       else M.rp[me] += 1;
     } else if (M.first >= 0) M.gr[me]--;
+    for (j = 0; j < MP.n; j++) if (j !== me && PL[j] && PL[j].sunk && !M.holed[j] && !MP.out[j]) {
+      M.holed[j] = true; M.gr[j] = 0; M.pos[j] = [r1(G.L.hole.x), r1(G.L.hole.y)];
+      if (M.first < 0) { M.first = j; M.rp[j] += 2; for (nx = 0; nx < MP.n; nx++) if (nx !== j && !M.holed[nx]) M.gr[nx] = Math.max(0, Math.min(3, lim - M.strokes[nx])); }
+      else M.rp[j] += 1;
+    }
     nx = nextPlayer(M, me, lim);
     if (nx < 0) res = 'end'; else M.turn = nx;
     PL[me].safe = { x: G.safe.x, y: G.safe.y }; PL[me].snare = G.snare ? G.snare.seed : -1;
@@ -3225,6 +3245,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     M.idle[me] += TURN_SECS;
     if (M.idle[me] >= FORFEIT_SECS) { mpSend({ t: 'forfeit', i: me }); mpForfeit(me); return; }
     if (M.first >= 0) M.gr[me]--;
+    if (M.bk) M.bk[me] = G.bank | 0;
     nx = nextPlayer(M, me, lim);
     if (nx < 0) res = 'end'; else M.turn = nx;
     M.pos[me] = [r1(G.ball.x), r1(G.ball.y)];
@@ -3274,7 +3295,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (M.first < 0) return 'Nobody potted it. No points this hole.';
     s = M.first === MP.me ? 'You potted first: +2.' : pname(M.first) + ' potted first: +2 for them.';
     for (i = 0; i < MP.n; i++) if (i !== M.first && M.holed[i]) m.push(pname(i));
-    return s + (m.length ? ' Matched for +1: ' + m.join(', ') + '.' : ' Nobody matched it.');
+    return s + (m.length ? ' Also potted for +1: ' + m.join(', ') + '.' : ' Nobody else potted it.');
   }
   function mpScoreLine() { var i, a = []; for (i = 0; i < MP.n; i++) a.push(pname(i) + ' ' + MP.tot[i]); return a.join(' · '); }
   function showMpResult() {
@@ -3358,6 +3379,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var b = G.ball, i, k = 0, o, w;
     snapTarget = { x: d.x, y: d.y }; G.pois[d.p] = clamp(d.ps | 0, 0, 2);
     if (Array.isArray(d.op)) for (i = 0; i < d.op.length; i++) { w = d.op[i]; if (Array.isArray(w) && PL[w[0]] && w[0] !== MP.turn && isFinite(w[1]) && isFinite(w[2])) { PL[w[0]].x = +w[1]; PL[w[0]].y = +w[2]; } }
+    if (Array.isArray(d.sk)) d.sk.forEach(function (q) { q = q | 0; if (PL[q] && q !== MP.turn && !PL[q].sunk) { PL[q].sunk = true; PL[q].x = G.L.hole.x; PL[q].y = G.L.hole.y; burst(PL[q].x, PL[q].y, '#ffffff', 14, 110, 0.7); sfx.sink(); toast(pname(q) + ' was knocked into the hole!', 2.6); } });
     if (Array.isArray(d.cn) && G.L.coins) d.cn.forEach(function (w, q) { var cc = G.L.coins[q]; if (cc && !cc.got && Array.isArray(w) && isFinite(w[0]) && isFinite(w[1])) { cc.hx = +w[0]; cc.hy = +w[1]; } });
     G.spAim = (Array.isArray(d.ai) && isFinite(d.ai[0]) && isFinite(d.ai[1])) ? { dx: +d.ai[0], dy: +d.ai[1] } : null;
     b.hidden = !!d.h; G.strokes = d.k | 0;
@@ -3377,7 +3399,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var b = G.ball, o = [], i, ob;
     for (i = 0; i < G.obs.length; i++) { ob = G.obs[i]; if (isAnimal(ob)) o.push([r1(ob.x), r1(ob.y), Math.round((ob.kind === 'snake' ? ob.hd : ob.face) * 100) / 100]); }
     var ob2 = oppBalls().map(function (p) { return [p.idx, r1(p.x), r1(p.y)]; });
-    mpSend({ t: 's', gt: Math.round(G.time * 1000) / 1000, p: MP.me, x: r1(b.x), y: r1(b.y), s: G.state, h: b.hidden ? 1 : 0, k: G.strokes, rk: G.resetKind, ps: G.pois[MP.me] | 0, op: ob2.length ? ob2 : 0, cn: (G.L.coins || []).map(function (c) { return [r1(c.hx), r1(c.hy)]; }), ai: (G.aim && G.state === 'aim') ? [Math.round(G.aim.cx - G.aim.ax), Math.round(G.aim.cy - G.aim.ay)] : 0, o: o });
+    mpSend({ t: 's', gt: Math.round(G.time * 1000) / 1000, p: MP.me, x: r1(b.x), y: r1(b.y), s: G.state, h: b.hidden ? 1 : 0, k: G.strokes, rk: G.resetKind, ps: G.pois[MP.me] | 0, op: ob2.length ? ob2 : 0, sk: PL.reduce(function (a, q, qi) { if (q && q.sunk) a.push(qi); return a; }, []), cn: (G.L.coins || []).map(function (c) { return [r1(c.hx), r1(c.hy)]; }), ai: (G.aim && G.state === 'aim') ? [Math.round(G.aim.cx - G.aim.ax), Math.round(G.aim.cy - G.aim.ay)] : 0, o: o });
   }
   function mirrorStep(dt) {
     var b = G.ball, k = Math.min(1, dt * 20), i, o;
@@ -3394,7 +3416,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (!MP.on || !MP.started || !MP.M || MP.over) return;
     var j, p, gr;
     for (j = 0; j < MP.n; j++) {
-      p = PL[j]; if (j === MP.turn || !p || MP.M.holed[j] || MP.out[j]) continue;
+      p = PL[j]; if (j === MP.turn || !p || p.sunk || MP.M.holed[j] || MP.out[j]) continue;
       ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(p.x + 1.5, p.y + 2.5, R, R * 0.8, 0, 0, 6.2832); ctx.fill();
       gr = ctx.createRadialGradient(p.x - 2, p.y - 2, 0.5, p.x, p.y, R);
       gr.addColorStop(0, BALLCOL[j][0]); gr.addColorStop(1, BALLCOL[j][1]);
@@ -3409,16 +3431,73 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function b64e(bytes) { var t = '', i; for (i = 0; i < bytes.length; i++) t += String.fromCharCode(bytes[i]); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function b64d(str) { str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; var t = atob(str), a = new Uint8Array(t.length), i; for (i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; }
   function streamBytes(Ctor, bytes) { var st = new Ctor('deflate-raw'), w = st.writable.getWriter(); w.write(bytes); w.close(); return new Response(st.readable).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
+  /* A WebRTC data-channel description only needs a few facts (ICE user/password, DTLS fingerprint and the addresses), so those are packed
+     into about 100 bytes and the full description is rebuilt on the other side. Anything unusual falls back to the long compressed form. */
+  function ipBytes(ip) {
+    var a, i, p, out = [], h, t, m;
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(ip)) { a = ip.split('.').map(Number); return a.some(function (v) { return v > 255; }) ? null : a; }
+    if (ip.indexOf(':') < 0) return null;
+    h = ip.split('::'); if (h.length > 2) return null;
+    a = h[0] ? h[0].split(':') : []; t = h.length === 2 && h[1] ? h[1].split(':') : [];
+    if (h.length === 2) { while (a.length + t.length < 8) a.push('0'); a = a.concat(t); }
+    if (a.length !== 8) return null;
+    for (i = 0; i < 8; i++) { if (!/^[0-9a-fA-F]{1,4}$/.test(a[i])) return null; p = parseInt(a[i], 16); out.push(p >> 8, p & 255); }
+    return out;
+  }
+  function packLite(desc) {
+    var sdp = desc.sdp, uf = /a=ice-ufrag:(\S+)/.exec(sdp), pw = /a=ice-pwd:(\S+)/.exec(sdp), fp = /a=fingerprint:sha-256 ([0-9A-Fa-f:]+)/.exec(sdp), re = /^a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ (host|srflx)/gm, m, c = [], out, i, f, ib, mm;
+    if (!uf || !pw || !fp || uf[1].length > 255 || pw[1].length > 255 || /m=(audio|video)/.test(sdp)) return null;
+    f = fp[1].split(':'); if (f.length !== 32) return null;
+    while ((m = re.exec(sdp))) {
+      mm = /^([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})\.local$/i.exec(m[1]);
+      if (mm) { ib = (mm[1] + mm[2] + mm[3] + mm[4] + mm[5]).match(/../g).map(function (x) { return parseInt(x, 16); }); c.push([4 | (m[3] === 'srflx' ? 2 : 0)].concat(ib, [(+m[2]) >> 8, (+m[2]) & 255])); continue; }
+      ib = ipBytes(m[1]); if (!ib) continue;
+      c.push([(ib.length === 16 ? 1 : 0) | (m[3] === 'srflx' ? 2 : 0)].concat(ib, [(+m[2]) >> 8, (+m[2]) & 255]));
+    }
+    if (!c.length || c.length > 12) return null;
+    out = [desc.type === 'offer' ? 1 : 2, c.length, uf[1].length];
+    for (i = 0; i < uf[1].length; i++) out.push(uf[1].charCodeAt(i));
+    out.push(pw[1].length);
+    for (i = 0; i < pw[1].length; i++) out.push(pw[1].charCodeAt(i));
+    for (i = 0; i < 32; i++) out.push(parseInt(f[i], 16));
+    c.forEach(function (q) { out = out.concat(q); });
+    return new Uint8Array(out);
+  }
+  function unpackLite(b) {
+    var p = 0, type, nc, ul, pl, uf = '', pw = '', fp = [], i, k, cand = [], fl, ip, n, t, hex, port, h, sdp;
+    function hx(v) { return ('0' + v.toString(16)).slice(-2).toUpperCase(); }
+    type = b[p++]; nc = b[p++]; ul = b[p++];
+    for (i = 0; i < ul; i++) uf += String.fromCharCode(b[p++]);
+    pl = b[p++]; for (i = 0; i < pl; i++) pw += String.fromCharCode(b[p++]);
+    for (i = 0; i < 32; i++) fp.push(hx(b[p++]));
+    if (!(type === 1 || type === 2) || nc < 1 || nc > 12 || !/^[\x21-\x7e]+$/.test(uf + pw)) throw new Error('bad');
+    for (k = 0; k < nc; k++) {
+      fl = b[p++];
+      if (fl & 4) { hex = ''; for (i = 0; i < 16; i++) hex += ('0' + b[p++].toString(16)).slice(-2); ip = hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20) + '.local'; }
+      else if (fl & 1) { h = []; for (i = 0; i < 8; i++) { h.push(((b[p] << 8) | b[p + 1]).toString(16)); p += 2; } ip = h.join(':'); }
+      else { ip = b[p] + '.' + b[p + 1] + '.' + b[p + 2] + '.' + b[p + 3]; p += 4; }
+      port = (b[p] << 8) | b[p + 1]; p += 2;
+      if (!(port > 0) || p > b.length) throw new Error('bad');
+      cand.push('a=candidate:' + (k + 1) + ' 1 udp ' + (((fl & 2) ? 1686052607 : 2122260223) - k) + ' ' + ip + ' ' + port + ' typ ' + ((fl & 2) ? 'srflx raddr 0.0.0.0 rport 0' : 'host'));
+    }
+    sdp = ['v=0', 'o=- 4611731400430051336 2 IN IP4 127.0.0.1', 's=-', 't=0 0', 'a=group:BUNDLE 0', 'a=msid-semantic: WMS', 'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0',
+      'a=ice-ufrag:' + uf, 'a=ice-pwd:' + pw, 'a=ice-options:trickle', 'a=fingerprint:sha-256 ' + fp.join(':'), 'a=setup:' + (type === 1 ? 'actpass' : 'active'), 'a=mid:0', 'a=sctp-port:5000', 'a=max-message-size:262144'].concat(cand).join('\r\n') + '\r\n';
+    return { type: type === 1 ? 'offer' : 'answer', sdp: sdp };
+  }
   function packDesc(desc) {
+    var lite = null;
+    try { lite = packLite(desc); } catch (e) {}
+    if (lite) return Promise.resolve('SG2.' + b64e(lite));
     var bytes = new TextEncoder().encode(JSON.stringify({ t: desc.type === 'offer' ? 'o' : 'a', s: desc.sdp }));
     if (window.CompressionStream) return streamBytes(CompressionStream, bytes).then(function (u) { return 'SG1.' + b64e(u); });
     return Promise.resolve('SG0.' + b64e(bytes));
   }
   function unpackDesc(code) {
-    var m = String(code || '').replace(/\s+/g, '').match(/SG([01])\.([A-Za-z0-9_-]+)/);
+    var m = String(code || '').replace(/\s+/g, '').match(/SG([012])\.([A-Za-z0-9_-]+)/);
     if (!m) return Promise.reject(new Error('bad'));
     var bytes;
     try { bytes = b64d(m[2]); } catch (e) { return Promise.reject(e); }
+    if (m[1] === '2') { try { return Promise.resolve(unpackLite(bytes)); } catch (e) { return Promise.reject(e); } }
     var p = m[1] === '1' ? (window.DecompressionStream ? streamBytes(DecompressionStream, bytes) : Promise.reject(new Error('nodecomp'))) : Promise.resolve(bytes);
     return p.then(function (u) { var o = JSON.parse(new TextDecoder().decode(u)); if (!o || typeof o.s !== 'string' || (o.t !== 'o' && o.t !== 'a')) throw new Error('bad'); return { type: o.t === 'o' ? 'offer' : 'answer', sdp: o.s }; });
   }
@@ -3543,7 +3622,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       h += '<div class="slot"><b>Player ' + (c.me + 1) + '</b>' + (c.status ? '<span class="st">' + c.status + '</span>' : '') + inner + '</div>';
     });
     setOverlay('<div class="card"><span class="eyebrow">Online game · up to 4 players</span><h3>' + (n ? (n + 1) + ' players in' : 'Invite friends') + '</h3>' +
-      '<p>Send each friend their own invite link. They open it and send you back a reply code. ' + G.rounds + ' holes: first to pot scores 2, everyone else gets up to 3 shots to match for 1.</p>' + h +
+      '<p>Send each friend their own invite link. They open it and send you back a reply code. ' + G.rounds + ' holes: first to pot scores 2. Everyone else keeps playing until they pot for 1 or run out of shots.</p>' + h +
       '<div class="actions">' + (n ? '<button class="btn" type="button" data-act="mpstart">Start game</button>' : '') + (MP.conns.length < 3 ? '<button class="btn secondary" type="button" data-act="mpaddslot">Add another player</button>' : '') + '<button class="btn secondary" type="button" data-act="menu">Cancel</button></div></div>');
   }
   function showWaitCard() {
@@ -3569,12 +3648,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       mpLeave(); MP.status = ''; showJoinCard();
     } else if (act === 'mpreply') {
       var ic = ($('invIn') || {}).value || '';
-      if (!/SG[01]\./.test(ic)) { MP.prefill = ic; MP.status = 'Paste the invite code first.'; showJoinCard(); return; }
+      if (!/SG[012]\./.test(ic)) { MP.prefill = ic; MP.status = 'Paste the invite code first.'; showJoinCard(); return; }
       mpGuestReply(ic);
     } else if (act === 'mpaccept') {
       saveBoxes(); c = MP.conns[k];
       var rc = ($('replyIn' + k) || {}).value || '';
-      if (!/SG[01]\./.test(rc)) { if (c) c.status = 'Paste the reply code first.'; showHostCard(); return; }
+      if (!/SG[012]\./.test(rc)) { if (c) c.status = 'Paste the reply code first.'; showHostCard(); return; }
       mpHostAccept(k, rc);
     } else if (act === 'mpaddslot') { saveBoxes(); addSlot();
     } else if (act === 'mpcopylink') { c = MP.conns[k]; if (c) copyText(location.href.split('#')[0] + '#join=' + c.invite, el);
@@ -3923,7 +4002,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var names = { water: 'Water dips', pit: 'Holes fallen down', eaten: 'Eaten by animals', stolen: 'Stolen by birds', poison: 'Poisoned by snakes', web: 'Caught in webs', killed: 'Killed by hazards' };
     var h = '<p class="break"><b>' + plural(fin, 'point') + '</b> for finishing holes + <b>' + plural(bon, 'point') + '</b> for shots remaining</p><div class="stats">';
     for (k in names) h += '<div><b>' + ev[k] + '</b><span>' + names[k] + '</span></div>';
-    return h + '</div><p class="break">Longest time carried by wind: <b>' + wmax.toFixed(1) + ' s</b></p><p class="break">Most shots used to get out of mud: <b>' + mmax + '</b></p>';
+    return h + '</div><p class="break">Longest time carried by wind: <b>' + wmax.toFixed(1) + ' s</b></p>';
   }
 
   /* ======================================================================
@@ -4280,9 +4359,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       coinTake(c, p);
       G.coinPts = (G.coinPts || 0) + 1; if (c.type === 'glow') G.coinW = (G.coinW || 0) + 1; else G.coinG = (G.coinG || 0) + 1;
       if (MP.on && MP.M && MP.M.cg) { if (c.type === 'glow') MP.M.cw[MP.me]++; else MP.M.cg[MP.me]++; }
-      if (c.type === 'glow') { if (G.strokes > 0) G.strokes--; G.coinN = (G.coinN || 0) + 1; }
+      if (c.type === 'glow') { if (G.strokes > 0) G.strokes--; else G.bank = (G.bank | 0) + 1; G.coinN = (G.coinN || 0) + 1; }
       if (MP.on && MP.M) { MP.M.rp[MP.me] += 1; mpSend({ t: 'hz', k: 'coin', i: i }); } else G.points += 1;
-      toast(c.type === 'glow' ? 'Glowing coin! +1 point and an extra shot.' : 'Gold coin! +1 point.', 2.4);
+      toast(c.type === 'glow' ? (G.bank > 0 ? 'Glowing coin! +1 point and your next shot is free.' : 'Glowing coin! +1 point and an extra shot.') : 'Gold coin! +1 point.', 2.4);
       updateHUD();
     }
   }
@@ -4386,7 +4465,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function torNow(t) { var hz = G.L.hz; return hz && hz.tor ? pathPos(hz.tor, t, true) : null; }
   function stormNow(t) { var hz = G.L.hz; return hz && hz.storm ? pathPos(hz.storm, t, false) : null; }
   function dynF(d, a) { return 1 + 0.2 * Math.sin(a * 2 + d.sd) + 0.15 * Math.sin(a * 3 + d.sd * 1.7) + 0.1 * Math.sin(a * 5 + d.sd * 2.3); }
-  function mkDyn(x, y, r, sd, t0) { return { x: x, y: y, r: r, k: 1, t0: t0, life: 26, sd: sd, rot: hzHash(sd * 3.1) * 3.14159, asp: 0.62 + 0.33 * hzHash(sd * 5.3) }; }
+  function mkDyn(x, y, r, sd, t0) { return { x: x, y: y, r: r, k: 1, t0: t0, life: 9, sd: sd, rot: hzHash(sd * 3.1) * 3.14159, asp: 0.62 + 0.33 * hzHash(sd * 5.3) }; }
   function dynInside(d, x, y, rr) {
     var dx = x - d.x, dy = y - d.y, c = Math.cos(d.rot), s2 = Math.sin(d.rot), lx = dx * c + dy * s2, ly = (-dx * s2 + dy * c) / d.asp;
     return Math.hypot(lx, ly) < rr * 0.92 * dynF(d, Math.atan2(ly, lx));
@@ -4403,7 +4482,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function dynRad(d) {
     var age = G.time - d.t0, g = Math.min(1, age / 1.5);
     if (age < 0) return 0;
-    if (age > d.life - 4) g *= Math.max(0, (d.life - age) / 4);
+    if (age > d.life - 3) g *= Math.max(0, (d.life - age) / 3);
     return d.r * g;
   }
 
@@ -4783,7 +4862,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     o.x = f.cx + Math.cos(f.a + f.off) * 8 + (Math.random() - 0.5) * 2; o.y = f.cy + Math.sin(f.a + f.off) * 8 + (Math.random() - 0.5) * 2;
     o.face = f.a + f.off + Math.PI + Math.sin(f.t * 22) * 0.5; o.hd = o.face; o.vx = 0; o.vy = 0; o.pause = 0;
     if (f.n > 0.14) { f.n = 0; burst(f.cx, f.cy, Math.random() < 0.5 ? '#f2e6c8' : '#bfa57a', 3, 70, 0.45); if (Math.random() < 0.18 && sfx.catfight2) sfx.catfight2(); }
-    if (f.t >= f.dur) { o.fight = null; o.boredUntil = G.time + 10; o.cd = o.boredUntil; o.hits = 0; o.pause = 0.6; }
+    if (f.t >= f.dur) { o.fight = null; o.chase = false; o.boredUntil = G.time + 25; o.cd = o.boredUntil; o.hits = 0; o.pause = 0.6; }
     return true;
   }
   function catPlay(o, dt) {
@@ -4796,7 +4875,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (p && (!ok || Math.hypot(p.x - o.x, p.y - o.y) < Math.hypot(b.x - o.x, b.y - o.y))) { b = p; useOpp = true; ok = true; }
     if (!ok) return false;
     dx = b.x - o.x; dy = b.y - o.y; d = Math.hypot(dx, dy);
-    if (d > 230 || Math.hypot(b.vx || 0, b.vy || 0) > 170 || !clearLine(o.x, o.y, b.x, b.y)) return false;
+    if (d > (o.chase ? 140 : 100) || Math.hypot(b.vx || 0, b.vy || 0) > 170 || !clearLine(o.x, o.y, b.x, b.y)) { if (o.chase) { o.chase = false; o.boredUntil = G.time + 12 + Math.random() * 8; } return false; }
+    o.chase = true;
     if (d < 130) for (i = 0; i < G.obs.length; i++) {
       q = G.obs[i];
       if (q === o || q.kind !== 'cat' || q.fight || q.fly || G.time < (q.boredUntil || 0) || Math.hypot(q.x - o.x, q.y - o.y) > 58 || Math.hypot(q.x - b.x, q.y - b.y) > 140) continue;
@@ -4808,7 +4888,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       a += (Math.random() - 0.5) * 1.8; imp = 150 + Math.random() * 190;
       b.vx = (b.vx || 0) + Math.cos(a) * imp; b.vy = (b.vy || 0) + Math.sin(a) * imp; o.swatT = G.time; o.cd = G.time + 1.5 + Math.random() * 1.6; o.pause = 0.6; o.vx = 0; o.vy = 0;
       o.hits = (o.hits || 0) + 1;
-      if (o.hits >= 5) { o.hits = 0; o.boredUntil = G.time + 10; o.cd = o.boredUntil; if (!useOpp) toast('The cat lost interest in the ball.', 1.8); }
+      if (o.hits >= 5) { o.hits = 0; o.chase = false; o.boredUntil = G.time + 15; o.cd = o.boredUntil; if (!useOpp) toast('The cat lost interest in the ball.', 1.8); }
       sfx.swat();
       return true;
     }
@@ -5314,7 +5394,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (isPoisoned()) { sp *= 0.5; G.pois[poisIdx()]--; toast(G.pois[poisIdx()] > 0 ? 'Poisoned: weak shot. One more to go.' : 'Poisoned: weak shot. The poison wears off.', 2); }
     G.safe = { x: G.ball.x, y: G.ball.y };
     G.pinT = 0; G.settleT = 0; G.pinned = false; G.pinX = G.ball.x; G.pinY = G.ball.y;
-    G.strokes++;
+    G.shotFlag = true;
+    if ((G.bank | 0) > 0) G.bank--; else G.strokes++;
     G.ball.vx = ux * sp; G.ball.vy = uy * sp;
     G.fastFlag = false;
     G.state = 'roll';
@@ -5486,10 +5567,100 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     draw(now / 1000);
     requestAnimationFrame(frame);
   }
+
+  /* ---------- course guide: a scrollable reference with tabs ---------- */
+  var GUIDE_TERRAIN = [
+    ['<i class="sw grass"></i>', 'Long grass', 'Slows the ball a lot and hides it a little.'],
+    ['<i class="sw concrete"></i>', 'Concrete', 'Smooth and fast. The ball rolls much further, so ease off.'],
+    ['<i class="sw water"></i>', 'Water', 'That shot is wasted. The ball returns to where you last hit from. Storms leave temporary puddles that dry up quickly.'],
+    ['<i class="sw pit"></i>', 'Pits', 'Sinkholes and burrows. You fall in and restart from the tee box.'],
+    ['<i class="sw nest"></i>', 'Bird nest', 'A bird swoops in and grabs your ball. It usually drops it somewhere else, but sometimes flies off with it and you restart the hole (shots kept).'],
+    ['<i class="sw wind"></i>', 'Wind', 'Streaks show which way it blows. It pushes a rolling ball, and the direction and strength change from shot to shot. Coins get blown about too.'],
+    ['<i class="sw rock"></i>', 'Rocks, stumps, logs, trees', 'Solid obstacles of every size. Bounce off them.'],
+    ['<span class="ic">⚙️</span>', 'Spinning fans', 'Sweep the ball away. Fans vary in size and speed.'],
+    ['<span class="ic">📦</span>', 'Crates', 'Break open when hit hard enough.'],
+    ['<i class="sw coin"></i>', 'Gold coin', 'Roll over it for +1 point. It sits still until wind, animals or a tornado push it.'],
+    ['<i class="sw glow"></i>', 'Glowing coin', 'Rare, and it drifts about. Catch it for +1 point and an extra shot.']
+  ];
+  var GUIDE_ANIMALS = {
+    hedgehog: ['🦔', 'Hedgehog', 'Your ball sticks to its spikes for a moment and gets carried along.'],
+    duck: ['🦆', 'Duck', 'Waddles about and shoves a resting ball aside.'],
+    lizard: ['🦎', 'Lizard', 'Quick darts between pauses. Harmless, but it can nudge your ball.'],
+    snake: ['🐍', 'Snake', 'Hit one and you are poisoned: your next shots are much weaker.'],
+    frog: ['🐸', 'Frog', 'Hops in bursts. Harmless, but it can nudge your ball.'],
+    croc: ['🐊', 'Crocodile', 'Eats a moving ball and sends you back to the start. If you hit it, it dies too.'],
+    reindeer: ['🦌', 'Reindeer', 'Wanders about and shoves a resting ball aside.'],
+    bear: ['🐻‍❄️', 'Polar bear', 'Eats a moving ball and sends you back to the start. If you hit it, it dies too.'],
+    bat: ['🦇', 'Bat', 'Flutters overhead. Harmless.'],
+    spider: ['🕷️', 'Spider', 'Spins webs that trap your ball (only a full power shot breaks free). Eats a moving ball, but dies if you hit it.'],
+    cat: ['🐈', 'Cat', 'Spots a nearby ball and bats it around. Two cats may fight and fling your ball. They lose interest after a few hits and then ignore you for a while.'],
+    crab: ['🦀', 'Crab', 'Beach only. Pops up from the sand at random spots, sits for a while, then buries itself. A crab that reaches your ball drags it into the sand and you restart.']
+  };
+  var GUIDE_HAZARDS = [
+    ['🌊', 'Jump ramps', 'Launch the ball over gaps and walls toward the hole.'],
+    ['🚗', 'Busy road', 'Cars cross the whole course. A car hit kills your ball and leaves a stain.'],
+    ['🚆', 'Train line', 'Trains run the full length of the map on a timetable.'],
+    ['🛒', 'Mine carts', 'Carts rattle along their tracks in caves.'],
+    ['🌋', 'Geysers', 'Volcano vents blast steam and fling the ball. Lava sends you back to the start.'],
+    ['🌪️', 'Tornado', 'Sweeps across the course, pulling in balls, animals and coins and throwing them somewhere else. It ignores holes, rocks, trees and geysers.'],
+    ['⛈️', 'Thunderstorm', 'Clouds drift over, rain makes short-lived puddles, and lightning strikes from the cloud to the ground.'],
+    ['🐈', 'Cats', 'See the Animals tab.'],
+    ['🦀', 'Crabs', 'See the Animals tab.']
+  ];
+  var GUIDE_RULES = [
+    ['🎯', 'Solo scoring', '1 point for finishing a hole, plus 1 point for every shot you have remaining. Coins add more.'],
+    ['👥', 'Online play', 'Up to 4 players, turn by turn. First to pot scores 2. Everyone else keeps playing until they pot for 1 point or run out of shots.'],
+    ['⏱️', 'Turn timer', '30 seconds per turn. Two minutes of missed time drops you from the game.'],
+    ['🖐️', 'Your turn is safe', 'If wind, an animal, a cat or a tornado moves your ball, you still take your shot afterwards.'],
+    ['🏳️', 'Placing the ball', 'On the first shot of a hole, tap inside the green start circle to place your ball.'],
+    ['🔍', 'Zoom', 'Pinch or use the mouse wheel to zoom the course.']
+  ];
+  function guideRows(rows) { return '<ul class="legend">' + rows.map(function (r) { return '<li>' + (r[0].charAt(0) === '<' ? r[0] : '<span class="ic">' + r[0] + '</span>') + '<div><b>' + r[1] + '</b><span>' + r[2] + '</span></div></li>'; }).join('') + '</ul>'; }
+  function guideTab(t) {
+    var h = '', i;
+    if (t === 'terrain') return guideRows(GUIDE_TERRAIN);
+    if (t === 'biomes') {
+      var BE = { meadow: '🌳', forest: '🌲', snow: '❄️', desert: '🏜️', swamp: '🐊', jungle: '🌴', beach: '🏖️', city: '🏙️', cave: '🕳️', volcano: '🌋' };
+      var BN = { meadow: 'Open grass and small ponds.', forest: 'Dense trees, stumps and logs.', snow: 'Pale ground: wind is drawn darker. Reindeer and polar bears.', desert: 'Dry and windy with sand blown about. Lizards and snakes.', swamp: 'Lots of water. Frogs and crocodiles.', jungle: 'Thick and twisty. Frogs and snakes.', beach: 'Sand, ramps and crabs. Lizards and ducks.', city: 'Concrete everywhere with roads and rails.', cave: 'Dark rock, webs and spiders. Bats overhead.', volcano: 'Lava instead of water, geysers and rock. Lizards and snakes.' };
+      return BIOMES.map(function (b) {
+        var an = (b.anim || []).map(function (k) { return GUIDE_ANIMALS[k] ? GUIDE_ANIMALS[k][1] : k; });
+        if (b.id === 'cave') an = ['Bat', 'Spider'];
+        var hz = Object.keys(CHAL_W[b.id] || {}).map(function (k) { return CHAL_NAMES[k] || k; });
+        if (b.id === 'beach') hz.push('Crabs');
+        return '<div><b>' + BE[b.id] + ' ' + b.name + '</b><span style="display:block;color:var(--muted);font-size:calc(13px * var(--ts, 1))">' + (BN[b.id] || '') + '</span>' +
+          an.map(function (x) { return '<span class="tag">' + x + '</span>'; }).join('') + hz.map(function (x) { return '<span class="tag">⚠ ' + x + '</span>'; }).join('') + '</div>';
+      }).join('');
+    }
+    if (t === 'animals') { return guideRows(Object.keys(GUIDE_ANIMALS).map(function (k) { return GUIDE_ANIMALS[k]; })); }
+    if (t === 'hazards') return guideRows(GUIDE_HAZARDS.filter(function (r) { return r[2].indexOf('See the') !== 0; }));
+    return guideRows(GUIDE_RULES);
+  }
+  function buildGuide(host) {
+    var tabs = [['terrain', 'Terrain'], ['biomes', 'Biomes'], ['animals', 'Animals'], ['hazards', 'Hazards'], ['rules', 'Rules']], cur = 'terrain';
+    host.innerHTML = '<div class="gtabs" role="tablist"></div><div class="gbody" tabindex="0"></div>';
+    var tb = host.firstChild, body = host.lastChild;
+    function show(t) {
+      cur = t; body.innerHTML = guideTab(t); body.scrollTop = 0;
+      Array.prototype.forEach.call(tb.children, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-t') === t ? 'true' : 'false'); });
+    }
+    tabs.forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.textContent = x[1]; b.setAttribute('data-t', x[0]); b.addEventListener('click', function () { show(x[0]); }); tb.appendChild(b); });
+    show(cur);
+  }
+  (function () {
+    buildGuide($('guideHost'));
+    var panel = document.createElement('div'); panel.className = 'setpanel'; panel.hidden = true;
+    panel.innerHTML = '<div class="setcard gdcard" role="dialog" aria-label="Guide"><h3>Guide</h3><div id="guidePop"></div><button class="btn" type="button" id="guideDone">Done</button></div>';
+    document.body.appendChild(panel);
+    buildGuide($('guidePop'));
+    $('guideBtn').addEventListener('click', function () { panel.hidden = false; });
+    function close() { panel.hidden = true; }
+    $('guideDone').addEventListener('click', close);
+    panel.addEventListener('click', function (e) { if (e.target === panel) close(); });
+  })();
   resize();
   loadLevel(0);
   showMenu();
-  try { var hm = /#join=(SG[01]\.[A-Za-z0-9_-]+)/.exec(location.hash || ''); if (hm && mpAvailable()) { MP.prefill = hm[1]; MP.status = ''; showJoinCard(); } } catch (e) {}
+  try { var hm = /#join=(SG[012]\.[A-Za-z0-9_-]+)/.exec(location.hash || ''); if (hm && mpAvailable()) { MP.prefill = hm[1]; MP.status = ''; showJoinCard(); } } catch (e) {}
   requestAnimationFrame(frame);
 })();
 </script>
