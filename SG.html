@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Short Grass</title><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Short Grass</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -224,6 +224,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .sw.water { background: repeating-linear-gradient(180deg, #2f7fc4 0 6px, #55a1de 6px 8px); }
 .sw.pit { border-radius: 50%; background: radial-gradient(circle, #050302 0 40%, #3b2614 44% 58%, #8a6a45 62% 74%, #5a3d22 78%); }
 .sw.nest { border-radius: 50%; background: radial-gradient(circle, #d9eadf 0 13%, #3d2a18 17% 48%, #b98048 52% 66%, #6b4322 72%); }
+.coinsum { display: flex; gap: 8px; margin: 12px 0; }
+.coinsum div { flex: 1; text-align: center; border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 4px; }
+.coinsum b { display: block; font-size: calc(20px * var(--ts, 1)); }
+.coinsum span { font-size: calc(12px * var(--ts, 1)); }
+.sw.coin { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3a8 0 14%, #ffd23f 30% 62%, #b9871c 70%); }
+.sw.glow { border-radius: 50%; background: radial-gradient(circle, #ffffff 0 22%, #9ff3ff 38% 55%, #ffe27a 66%, rgba(255,226,122,0.2) 80%); box-shadow: 0 0 8px 2px rgba(120,230,255,0.8); }
 .sw.wind { background: #7fb4dc; display: grid; place-items: center; color: #fff; font-weight: 800; line-height: 1; }
 .sw.wind::after { content: "\2192"; font-size: calc(18px * var(--ts, 1)); }
 .sw.rock { border-radius: 40% 55% 45% 50%; background: radial-gradient(circle at 35% 30%, #b3b7bd, #8d9096 60%, #5d6066); }
@@ -274,6 +280,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       <li><i class="sw water"></i><div><b>Water</b><span>That shot is wasted. Ball returns to where you last hit from.</span></div></li>
       <li><i class="sw pit"></i><div><b>Pits</b><span>Sinkholes and burrows. You fall in and restart from the tee box.</span></div></li>
       <li><i class="sw nest"></i><div><b>Bird nest</b><span>A bird swoops in and grabs your ball. It usually drops it somewhere else, but sometimes it flies off with it and you restart the hole.</span></div></li>
+      <li><i class="sw coin"></i><div><b>Gold coin</b><span>Roll over it for +1 point. They sit still.</span></div></li>
+      <li><i class="sw glow"></i><div><b>Glowing coin</b><span>Rare and it drifts about. Catch it for +1 point and an extra shot.</span></div></li>
       <li><i class="sw wind"></i><div><b>Wind</b><span>Pushes a rolling ball the way the streaks blow.</span></div></li>
       <li><i class="sw rock"></i><div><b>Obstacles</b><span>Rocks, stumps, logs and trees of every size, plus wandering animals that change with the biome (crocodiles, polar bears and spiders eat your ball (but die if you hit them), snakes poison it), and spinning fans of every size. Some courses add extra dangers (big tidal waves on beaches, roads, trains, mine carts, geysers, tornadoes, cats, thunderstorms), and ramps that jump you toward the hole. Crates and ice blocks smash when hit. Cave webs trap your ball (escape with a full power shot) and spiders eat trapped balls. Every course is generated fresh: mazes, caves, spirals and more.</span></div></li>
     </ul>
@@ -354,6 +362,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     catfight: function () { var i; for (i = 0; i < 3; i++) { vox({ f: [[0, 700], [0.18, 1100], [0.5, 520]], type: 'sawtooth', dur: 0.55, g: 0.09, att: 0.04, rel: 0.2, delay: i * 0.55, vib: [9, 40], formants: [[1100, 5, 1, 1600], [2400, 6, 0.6]], noise: 0.12, bus: 'sfx' }); } noiseBurst(1.6, 2500, 0.7, 0.05, 'sfx', 0.1, 'bandpass', 1200); },
     catfight2: function () { vox({ f: [[0, 900], [0.15, 1300], [0.4, 600]], type: 'sawtooth', dur: 0.4, g: 0.08, att: 0.03, rel: 0.2, vib: [10, 40], formants: [[1200, 5, 1], [2600, 6, 0.5]], noise: 0.1, bus: 'sfx' }); },
     coin: function () { tone(1318, 0.09, 'triangle', 0.1); tone(1760, 0.22, 'triangle', 0.1, 1760, 0.08); tone(2637, 0.3, 'sine', 0.04, 2637, 0.1); noiseBurst(0.12, 7000, 3, 0.03, 'sfx', 0.08, 'highpass'); },
+    coin2: function () { var i, f = [1046, 1318, 1568, 2093, 2637]; for (i = 0; i < 5; i++) tone(f[i], 0.2, 'triangle', 0.09, f[i], i * 0.06); tone(3136, 0.5, 'sine', 0.04, 3136, 0.25); noiseBurst(0.3, 8000, 3, 0.03, 'sfx', 0.2, 'highpass'); },
     ui: function () { tone(600, 0.06, 'triangle', 0.08); }
   };
 
@@ -1324,14 +1333,14 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 
   function loadLevel(i, seed) {
     var L, obs, t, sd;
-    G.coinN = 0; G.pois = [0, 0]; G.snare = null; G.spring = null; G.brk = null; G.ev = { water: 0, eaten: 0, stolen: 0, pit: 0, poison: 0, web: 0, wind: 0, mud: 0, killed: 0 }; G.windRun = 0; G.mudRun = 0; G.air = null; G.hzCd = 0;
+    G.coinN = 0; G.coinPts = 0; G.coinG = 0; G.coinW = 0; G.pois = [0, 0]; G.snare = null; G.spring = null; G.brk = null; G.ev = { water: 0, eaten: 0, stolen: 0, pit: 0, poison: 0, web: 0, wind: 0, mud: 0, killed: 0 }; G.windRun = 0; G.mudRun = 0; G.air = null; G.hzCd = 0;
     for (t = 0; t < 10; t++) {
       sd = seed === undefined ? undefined : ((seed + t * 104729) >>> 0);
       L = generateLevel(i, G.rounds, G.lastTheme, undefined, sd);
       G.L = L; addChallenges(L, sd); obs = spawnObstacles(L, sd);
       if (levelReachable(L, obs)) break;
     }
-    if (L.coin) for (t = 0; t < obs.length; t++) if (Math.hypot(obs[t].x - L.coin.x, obs[t].y - L.coin.y) < (obs[t].r || 14) + 18) { L.coin = null; break; }
+    L.coins = (L.coins || []).filter(function (c) { var q; for (q = 0; q < obs.length; q++) if (Math.hypot(obs[q].x - c.hx, obs[q].y - c.hy) < (obs[q].r || 14) + (c.type === 'glow' ? 40 : 22)) return false; return true; });
     L.name = 'Hole ' + (i + 1);
     G.lastTheme = L.theme + '|' + L.bio.id; G.L = L;
     G.obs = obs;
@@ -2007,7 +2016,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   }
   function afterHole(holed) {
     var cn = G.coinN || 0, bonus = holed ? Math.max(0, G.L.limit - G.strokes - cn) : 0, pt = holed ? 1 + bonus : 0;
-    G.results.push({ name: G.L.name, limit: G.L.limit, strokes: G.strokes, done: holed ? 1 : 0, bonus: bonus, point: pt + cn, ev: G.ev });
+    G.results.push({ name: G.L.name, limit: G.L.limit, strokes: G.strokes, done: holed ? 1 : 0, bonus: bonus, point: pt + (G.coinPts || 0), cp: G.coinPts || 0, cg: G.coinG || 0, cw: G.coinW || 0, tg: coinTotals(G.L).tg, tw: coinTotals(G.L).tw, ev: G.ev });
     G.points += pt;
     updateHUD();
     showResult(holed);
@@ -2064,7 +2073,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function showResult(holed) {
     var last = G.idx === G.rounds - 1;
     var title = holed ? (G.strokes === 1 ? 'Hole in one!' : 'Holed in ' + G.strokes) : 'Out of shots';
-    var sub = holed ? '+' + plural(lastRes().point, 'point') + ' (1 for finishing' + (lastRes().bonus ? ' + ' + lastRes().bonus + ' for shots remaining' : '') + '). ' + G.strokes + ' of ' + G.L.limit + ' shots used.' : 'No point this time. The limit was ' + G.L.limit + ' shots.';
+    var lr = lastRes(), cl = coinLine(lr.cg, lr.tg, lr.cw, lr.tw);
+    var sub = (holed ? '+' + plural(lr.point, 'point') + ' (1 for finishing' + (lr.bonus ? ' + ' + lr.bonus + ' for shots remaining' : '') + (lr.cp ? ' + ' + lr.cp + ' from coins' : '') + '). ' + G.strokes + ' of ' + G.L.limit + ' shots used.' : (lr.cp ? 'No finishing point, but +' + plural(lr.cp, 'point') + ' from coins. ' : 'No point this time. ') + 'The limit was ' + G.L.limit + ' shots.') + (cl ? '<br>' + cl : '');
     G.state = 'between';
     setOverlay(
       '<div class="card">' +
@@ -2076,6 +2086,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       '</div>'
     );
   }
+  function spCoinSum() {
+    var g = 0, w = 0, tg = 0, tw = 0;
+    G.results.forEach(function (r) { g += r.cg | 0; w += r.cw | 0; tg += r.tg | 0; tw += r.tw | 0; });
+    if (!tg && !tw) return '';
+    return '<div class="coinsum"><div><b>' + g + ' / ' + tg + '</b><span>Gold coins</span></div><div><b>' + w + ' / ' + tw + '</b><span>Glowing coins</span></div><div><b>' + (tg - g + tw - w) + '</b><span>Missed</span></div></div>';
+  }
   function showFinal() {
     var totalStrokes = G.results.reduce(function (a, r) { return a + r.strokes; }, 0);
     var mine = { points: G.points, strokes: totalStrokes };
@@ -2083,7 +2099,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (isBest) writeBest(G.rounds, mine);
     var rows = G.results.map(function (r, i) {
       return '<tr><td class="name' + (r.point ? '' : ' miss') + '">' + (i + 1) + '. ' + r.name + '</td>' +
-        '<td class="n">' + r.strokes + ' / ' + r.limit + '</td><td class="n">' + (r.done ? '+1' : '0') + '</td><td class="n">' + (r.bonus ? '+' + r.bonus : '0') + '</td><td class="n">' + r.point + '</td></tr>';
+        '<td class="n">' + r.strokes + ' / ' + r.limit + '</td><td class="n">' + (r.done ? '+1' : '0') + '</td><td class="n">' + (r.bonus ? '+' + r.bonus : '0') + '</td><td class="n">' + (r.cp ? '+' + r.cp : '0') + '</td><td class="n">' + r.point + '</td></tr>';
     }).join('');
     var bestText = isBest ? 'New personal best for ' + G.rounds + ' holes.' : 'Personal best: ' + plural(prev.points, 'point') + ', ' + plural(prev.strokes, 'shot') + '.';
     G.state = 'over';
@@ -2091,7 +2107,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       '<div class="card">' +
       '<h3>Final scorecard</h3>' +
       '<div class="big">' + G.points + '<small>points, ' + plural(totalStrokes, 'shot') + '</small></div>' +
-      finalSummary() + '<table class="score"><thead><tr><th>Hole</th><th class="n">Shots</th><th class="n">Finish</th><th class="n">Shots<br>remaining</th><th class="n">Total</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      finalSummary() + '<table class="score"><thead><tr><th>Hole</th><th class="n">Shots</th><th class="n">Finish</th><th class="n">Shots<br>remaining</th><th class="n">Coins</th><th class="n">Total</th></tr></thead><tbody>' + rows + '</tbody></table>' + spCoinSum() +
       '<p>' + bestText + '</p>' +
       '<div class="actions"><button class="btn" type="button" data-act="again">Play again</button>' +
       '<button class="btn secondary" type="button" data-act="menu">Change round length</button></div>' +
@@ -3153,12 +3169,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (d.i === 0) { MP.tot = []; MP.out = []; for (i = 0; i < n; i++) { MP.tot.push(0); MP.out.push(false); } MP.rows = []; }
     loadLevel(d.i, d.seed);
     if (d.ck !== undefined && courseSum(G.L) !== d.ck) { toastRaw('Courses did not match between your devices. Try a new game.', 4); }
-    M = { turn: d.i % n, strokes: [], holed: [], first: -1, gr: [], rp: [], pos: [], idle: [], placed: [], tee: [] };
+    M = { turn: d.i % n, strokes: [], holed: [], first: -1, gr: [], rp: [], cg: [], cw: [], pos: [], idle: [], placed: [], tee: [] };
     PL = [];
     for (i = 0; i < n; i++) {
       var sp = startPos(i);
       PL.push({ x: sp.x, y: sp.y, vx: 0, vy: 0, idx: i, safe: { x: sp.x, y: sp.y } });
-      M.strokes.push(0); M.holed.push(false); M.gr.push(0); M.rp.push(0); M.pos.push([sp.x, sp.y]); M.idle.push(0); M.placed.push(false); M.tee.push(null);
+      M.strokes.push(0); M.holed.push(false); M.gr.push(0); M.rp.push(0); M.cg.push(0); M.cw.push(0); M.pos.push([sp.x, sp.y]); M.idle.push(0); M.placed.push(false); M.tee.push(null);
     }
     for (i = 0; i < n && MP.out[M.turn]; i++) M.turn = (M.turn + 1) % n;
     MP.M = M; MP.started = true; MP.over = false;
@@ -3191,7 +3207,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     nx = nextPlayer(M, me, lim);
     if (nx < 0) res = 'end'; else M.turn = nx;
     PL[me].safe = { x: G.safe.x, y: G.safe.y }; PL[me].snare = G.snare ? G.snare.seed : -1;
-    mpSend({ t: 'turn', M: M, res: res });
+    mpSend({ t: 'turn', M: M, res: res, cn: coinPack() });
     mpApplyTurn(M, res);
   }
   /* ----- turn timer: 30 s to shoot, then the turn passes; 2 minutes of missed time forfeits the game ----- */
@@ -3214,7 +3230,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     M.pos[me] = [r1(G.ball.x), r1(G.ball.y)];
     PL[me].safe = { x: G.safe.x, y: G.safe.y };
     toastRaw(res === 'end' ? 'Out of time. Hole over.' : 'Out of time. Turn passed.', 2);
-    mpSend({ t: 'turn', M: M, res: res });
+    mpSend({ t: 'turn', M: M, res: res, cn: coinPack() });
     mpApplyTurn(M, res);
   }
   /* a player who stops playing for two minutes, or leaves, drops out of the game */
@@ -3247,7 +3263,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function mpRoundEnd() {
     var M = MP.M, i;
     for (i = 0; i < MP.n; i++) MP.tot[i] += M.rp[i];
-    MP.rows.push({ name: G.L.name, rp: M.rp.slice(), first: M.first });
+    var ct = coinTotals(G.L);
+    MP.rows.push({ name: G.L.name, rp: M.rp.slice(), first: M.first, cg: (M.cg || []).slice(), cw: (M.cw || []).slice(), tg: ct.tg, tw: ct.tw });
     G.state = 'between'; G.ball.hidden = true; MP.over = true;
     updateHUD(); updateMpBar();
     showMpResult();
@@ -3263,7 +3280,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function showMpResult() {
     var last = G.idx === G.rounds - 1, M = MP.M;
     var btn = MP.host ? '<button class="btn" type="button" data-act="' + (last ? 'mpfinal' : 'mpnext') + '">' + (last ? 'See scorecard' : 'Next hole') + '</button>' : '<p>Waiting for the host to continue…</p>';
-    setOverlay('<div class="card"><span class="eyebrow">' + G.L.name + '</span><h3>' + (M.first < 0 ? 'No points' : (M.first === MP.me ? 'You potted first' : pname(M.first) + ' potted first')) + '</h3><p>' + mpLine(M) + '</p><div class="big" style="font-size:' + (MP.n > 2 ? 18 : 30) + 'px">' + mpScoreLine() + '</div><div class="actions">' + btn + '</div></div>');
+    var sg = 0, sw = 0, ct = coinTotals(G.L), cl;
+    for (var q = 0; q < MP.n; q++) { sg += (M.cg || [])[q] | 0; sw += (M.cw || [])[q] | 0; }
+    cl = coinLine(sg, ct.tg, sw, ct.tw);
+    setOverlay('<div class="card"><span class="eyebrow">' + G.L.name + '</span><h3>' + (M.first < 0 ? 'No points' : (M.first === MP.me ? 'You potted first' : pname(M.first) + ' potted first')) + '</h3><p>' + mpLine(M) + (cl ? '<br>' + cl : '') + '</p><div class="big" style="font-size:' + (MP.n > 2 ? 18 : 30) + 'px">' + mpScoreLine() + '</div><div class="actions">' + btn + '</div></div>');
   }
   function showMpFinal() {
     var i, best = -1, nb = 0, win = 0, head, rows, th = '';
@@ -3273,8 +3293,16 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     for (i = 0; i < MP.n; i++) th += '<th class="n">' + (i === MP.me ? 'You' : 'P' + (i + 1)) + '</th>';
     rows = MP.rows.map(function (r, k) { var c = '', j; for (j = 0; j < MP.n; j++) c += '<td class="n">' + (r.rp[j] | 0) + '</td>'; return '<tr><td class="name">' + (k + 1) + '. ' + r.name + '</td>' + c + '</tr>'; }).join('');
     G.state = 'over'; MP.over = true;
-    setOverlay('<div class="card"><h3>' + head + '</h3><div class="big" style="font-size:' + (MP.n > 2 ? 18 : 30) + 'px">' + mpScoreLine() + '</div><table class="score"><thead><tr><th>Hole</th>' + th + '</tr></thead><tbody>' + rows + '</tbody></table><div class="actions">' +
+    setOverlay('<div class="card"><h3>' + head + '</h3><div class="big" style="font-size:' + (MP.n > 2 ? 18 : 30) + 'px">' + mpScoreLine() + '</div><table class="score"><thead><tr><th>Hole</th>' + th + '</tr></thead><tbody>' + rows + '</tbody></table>' + mpCoinSum() + '<div class="actions">' +
       (MP.host ? '<button class="btn" type="button" data-act="mpagain">Play again</button>' : '<p>Waiting for the host…</p>') + '<button class="btn secondary" type="button" data-act="menu">Leave game</button></div></div>');
+  }
+  function mpCoinSum() {
+    var i, g = [], w = [], tg = 0, tw = 0, sg = 0, sw = 0, h = '', t;
+    for (i = 0; i < MP.n; i++) { g.push(0); w.push(0); }
+    MP.rows.forEach(function (r) { tg += r.tg | 0; tw += r.tw | 0; for (i = 0; i < MP.n; i++) { g[i] += (r.cg || [])[i] | 0; w[i] += (r.cw || [])[i] | 0; } });
+    if (!tg && !tw) return '';
+    for (i = 0; i < MP.n; i++) { sg += g[i]; sw += w[i]; h += '<tr><td class="name">' + pname(i) + '</td><td class="n">' + g[i] + '</td><td class="n">' + w[i] + '</td></tr>'; }
+    return '<div class="coinsum"><div><b>' + sg + ' / ' + tg + '</b><span>Gold coins</span></div><div><b>' + sw + ' / ' + tw + '</b><span>Glowing coins</span></div><div><b>' + (tg - sg + tw - sw) + '</b><span>Missed</span></div></div><table class="score"><thead><tr><th>Coins collected</th><th class="n">Gold</th><th class="n">Glowing</th></tr></thead><tbody>' + h + '</tbody></table>';
   }
   function mpHostLevel(i) {
     var seed = (Math.random() * 4294967296) >>> 0, d = { t: 'lvl', i: i, n: MP.n, rounds: G.rounds, seed: seed, avoid: G.lastTheme, gt: G.time }, k;
@@ -3310,6 +3338,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     else if (t === 'turn') {
       M = d.M;
       if (!M || !M.pos || !M.strokes || !M.holed || !M.rp || !M.gr || M.pos.length !== MP.n || M.strokes.length !== MP.n) return;
+      coinApply(d.cn);
       mpApplyTurn(M, d.res === 'end' ? 'end' : null);
     } else if (t === 'forfeit') { mpForfeit(d.i | 0); }
     else if (t === 'w') { if (Array.isArray(d.w) && d.w.length < 40) applyWinds(d.w); }
@@ -3329,6 +3358,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var b = G.ball, i, k = 0, o, w;
     snapTarget = { x: d.x, y: d.y }; G.pois[d.p] = clamp(d.ps | 0, 0, 2);
     if (Array.isArray(d.op)) for (i = 0; i < d.op.length; i++) { w = d.op[i]; if (Array.isArray(w) && PL[w[0]] && w[0] !== MP.turn && isFinite(w[1]) && isFinite(w[2])) { PL[w[0]].x = +w[1]; PL[w[0]].y = +w[2]; } }
+    if (Array.isArray(d.cn) && G.L.coins) d.cn.forEach(function (w, q) { var cc = G.L.coins[q]; if (cc && !cc.got && Array.isArray(w) && isFinite(w[0]) && isFinite(w[1])) { cc.hx = +w[0]; cc.hy = +w[1]; } });
     G.spAim = (Array.isArray(d.ai) && isFinite(d.ai[0]) && isFinite(d.ai[1])) ? { dx: +d.ai[0], dy: +d.ai[1] } : null;
     b.hidden = !!d.h; G.strokes = d.k | 0;
     if (STATES[d.s] && G.state !== d.s) {
@@ -3347,7 +3377,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var b = G.ball, o = [], i, ob;
     for (i = 0; i < G.obs.length; i++) { ob = G.obs[i]; if (isAnimal(ob)) o.push([r1(ob.x), r1(ob.y), Math.round((ob.kind === 'snake' ? ob.hd : ob.face) * 100) / 100]); }
     var ob2 = oppBalls().map(function (p) { return [p.idx, r1(p.x), r1(p.y)]; });
-    mpSend({ t: 's', gt: Math.round(G.time * 1000) / 1000, p: MP.me, x: r1(b.x), y: r1(b.y), s: G.state, h: b.hidden ? 1 : 0, k: G.strokes, rk: G.resetKind, ps: G.pois[MP.me] | 0, op: ob2.length ? ob2 : 0, ai: (G.aim && G.state === 'aim') ? [Math.round(G.aim.cx - G.aim.ax), Math.round(G.aim.cy - G.aim.ay)] : 0, o: o });
+    mpSend({ t: 's', gt: Math.round(G.time * 1000) / 1000, p: MP.me, x: r1(b.x), y: r1(b.y), s: G.state, h: b.hidden ? 1 : 0, k: G.strokes, rk: G.resetKind, ps: G.pois[MP.me] | 0, op: ob2.length ? ob2 : 0, cn: (G.L.coins || []).map(function (c) { return [r1(c.hx), r1(c.hy)]; }), ai: (G.aim && G.state === 'aim') ? [Math.round(G.aim.cx - G.aim.ax), Math.round(G.aim.cy - G.aim.ay)] : 0, o: o });
   }
   function mirrorStep(dt) {
     var b = G.ball, k = Math.min(1, dt * 20), i, o;
@@ -4157,41 +4187,131 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (id === 'beach' && rng() < 0.3 && HZBUILD.crab(L, rng, hz)) hz.names.push(CHAL_NAMES.crab);
     hz.any = hz.names.length > 0;
     HZFX.length = 0;
-    L.coin = rng() < 0.3 ? pickCoin(L, rng) : null;
+    L.coins = [];
+    if (rng() < 0.85) { n = 1 + (rng() < 0.5 ? 1 : 0) + (rng() < 0.2 ? 1 : 0); for (k = 0; k < n; k++) pickCoin(L, rng, 'gold'); }
+    if (rng() < 0.12) pickCoin(L, rng, 'glow');
   }
-  /* an occasional gold coin on open ground: +1 point and one extra shot when the ball rolls over it */
-  function pickCoin(L, rng) {
-    var fl = L.floorList, tries, c, gx, gy, x, y;
+  /* coins: gold ones sit still (+1 point); a rare glowing one drifts about (+1 point and an extra shot) */
+  function pickCoin(L, rng, type) {
+    var fl = L.floorList, tries, c, gx, gy, x, y, i, ok, a, q;
     for (tries = 0; tries < 300; tries++) {
       c = fl[Math.floor(rng() * fl.length)]; gx = c % L.gw; gy = Math.floor(c / L.gw);
       if (!hzClean(L, gx, gy)) continue;
       x = (gx + 0.5) * CS + (rng() - 0.5) * 12; y = (gy + 0.5) * CS + (rng() - 0.5) * 12;
-      if (distToSolid(L, x, y, 24) < 24) continue;
-      return { x: x, y: y, got: false };
+      if (distToSolid(L, x, y, type === 'glow' ? 40 : 24) < (type === 'glow' ? 40 : 24)) continue;
+      ok = true;
+      for (i = 0; i < L.coins.length; i++) if (Math.hypot(L.coins[i].hx - x, L.coins[i].hy - y) < 70) ok = false;
+      if (ok && type === 'glow') for (a = 0; a < 8; a++) { q = cellOf(L, x + Math.cos(a * 0.7854) * 30, y + Math.sin(a * 0.7854) * 30); if (L.terr[q] !== 0 || L.water[q] || L.lm[q]) ok = false; }
+      if (!ok) continue;
+      L.coins.push({ hx: x, hy: y, type: type, got: false, ph: rng() * 6.2832, r1: 16 + rng() * 8, r2: 10 + rng() * 8, w1: 0.45 + rng() * 0.3, w2: 0.6 + rng() * 0.4 });
+      return;
     }
-    return null;
+  }
+  function coinTotals(L) { var tg = 0, tw = 0; (L.coins || []).forEach(function (c) { if (c.type === 'glow') tw++; else tg++; }); return { tg: tg, tw: tw }; }
+  function coinLine(g, tg, w, tw) { return tg + tw ? 'Coins: gold ' + g + ' of ' + tg + ' · glowing ' + w + ' of ' + tw + ' · ' + (tg - g + tw - w) + ' missed' : ''; }
+  /* coins are light: wind drifts them, animals shove them, and a tornado drags them in and flings them out */
+  function coinOK(L, x, y) {
+    var gx = Math.floor(x / CS), gy = Math.floor(y / CS);
+    if (solidCell(L, gx, gy) || L.water[gy * L.gw + gx]) return false;
+    if (distToSolid(L, x, y, 10) < 10) return false;
+    return Math.hypot(x - L.hole.x, y - L.hole.y) > HOLE_R + 8;
+  }
+  function coinStep(dt) {
+    var L = G.L, cs = L && L.coins, i, j, c, ci, wa, tp, o, dx, dy, d, nx, ny, rp, rc, k, v, a, f;
+    if (!cs || !cs.length || G.state === 'between' || G.state === 'menu' || G.state === 'over') return;
+    tp = L.hz && L.hz.tor ? torNow(G.time) : null;
+    for (i = 0; i < cs.length; i++) {
+      c = cs[i]; if (c.got) continue;
+      c.vx = c.vx || 0; c.vy = c.vy || 0;
+      ci = cellOf(L, c.hx, c.hy);
+      if (L.wd[ci] >= 0 && !puddleAt(L, c.hx, c.hy, 1) && !puddleAt(L, c.hx, c.hy, 2)) { wa = L.wd[ci] * Math.PI / 4; c.vx += Math.cos(wa) * L.wf[ci] * 0.8 * dt; c.vy += Math.sin(wa) * L.wf[ci] * 0.8 * dt; }
+      for (j = 0; j < G.obs.length; j++) {
+        o = G.obs[j]; if (!isAnimal(o) || o.fly || o.kind === 'bat') continue;
+        dx = c.hx - o.x; dy = c.hy - o.y; d = Math.hypot(dx, dy);
+        if (d < o.r + 9) {
+          if (d < 0.01) { dx = Math.cos(o.face || 0); dy = Math.sin(o.face || 0); d = 1; }
+          dx /= d; dy /= d; nx = o.x + dx * (o.r + 10); ny = o.y + dy * (o.r + 10);
+          if (coinOK(L, nx, ny)) { c.hx = nx; c.hy = ny; }
+          c.vx += dx * 110 + (o.vx || 0) * 0.6; c.vy += dy * 110 + (o.vy || 0) * 0.6; c.mv = 1;
+        }
+      }
+      if (tp && tp.s >= 0.25 && !(c.tossT && G.time - c.tossT < 6)) {
+        rp = 150 * tp.s; rc = 40 * tp.s; dx = tp.x - c.hx; dy = tp.y - c.hy; d = Math.hypot(dx, dy);
+        if (d < rc) {
+          a = hzHash(i * 7.3 + Math.floor(G.time)) * 6.2832; c.vx = Math.cos(a) * 420; c.vy = Math.sin(a) * 420; c.tossT = G.time; c.mv = 1;
+          burst(c.hx, c.hy, c.type === 'glow' ? '#aef6ff' : '#ffd84a', 8, 90, 0.5); if (sfx.whoosh) sfx.whoosh();
+        } else if (d < rp && d > 0.01) {
+          k = Math.pow(1 - d / rp, 1.3); v = 40 + 260 * k;
+          c.vx += ((dx / d - dy / d * 0.55) * v - c.vx) * Math.min(1, dt * 4); c.vy += ((dy / d + dx / d * 0.55) * v - c.vy) * Math.min(1, dt * 4); c.mv = 1;
+        }
+      }
+      f = Math.exp(-2.4 * dt); c.vx *= f; c.vy *= f;
+      if (Math.hypot(c.vx, c.vy) < 2) { c.vx = 0; c.vy = 0; continue; }
+      nx = c.hx + c.vx * dt; ny = c.hy + c.vy * dt;
+      if (coinOK(L, nx, ny)) { c.hx = nx; c.hy = ny; }
+      else if (coinOK(L, nx, c.hy)) { c.hx = nx; c.vy *= -0.3; }
+      else if (coinOK(L, c.hx, ny)) { c.hy = ny; c.vx *= -0.3; }
+      else { c.vx *= -0.3; c.vy *= -0.3; }
+      c.mv = 1;
+    }
+  }
+  function coinPack() { return (G.L.coins || []).map(function (c) { return [c.got ? 1 : 0, r1(c.hx), r1(c.hy)]; }); }
+  function coinApply(a) {
+    var cs = G.L && G.L.coins, i, w;
+    if (!cs || !Array.isArray(a)) return;
+    for (i = 0; i < cs.length && i < a.length; i++) { w = a[i]; if (!Array.isArray(w)) continue; if (w[0] && !cs[i].got) cs[i].got = true; if (!cs[i].got && isFinite(w[1]) && isFinite(w[2])) { cs[i].hx = +w[1]; cs[i].hy = +w[2]; } }
+  }
+  function coinPos(c, t) {
+    if (c.type !== 'glow') return { x: c.hx, y: c.hy };
+    return { x: c.hx + Math.cos(t * c.w1 + c.ph) * c.r1, y: c.hy + Math.sin(t * c.w2 + c.ph * 1.7) * c.r2 };
+  }
+  function coinTake(c, p) {
+    var glow = c.type === 'glow';
+    c.got = true; burst(p.x, p.y, glow ? '#aef6ff' : '#ffd84a', glow ? 24 : 16, glow ? 170 : 130, 0.9);
+    if (glow) sfx.coin2(); else sfx.coin();
   }
   function coinCheck() {
-    var c = G.L && G.L.coin, b = G.ball;
-    if (!c || c.got || b.hidden || G.air || (G.state !== 'roll' && G.state !== 'aim')) return;
-    if (Math.hypot(b.x - c.x, b.y - c.y) > 16) return;
-    c.got = true; burst(c.x, c.y, '#ffd84a', 16, 130, 0.8); sfx.coin();
-    if (G.strokes > 0) G.strokes--;
-    G.coinN = (G.coinN || 0) + 1;
-    if (MP.on && MP.M) { MP.M.rp[MP.me] += 1; mpSend({ t: 'hz', k: 'coin' }); } else G.points += 1;
-    toast('Gold coin! +1 point and an extra shot.', 2.4);
-    updateHUD();
+    var cs = G.L && G.L.coins, b = G.ball, i, c, p;
+    if (!cs || !cs.length || b.hidden || G.air || (G.state !== 'roll' && G.state !== 'aim')) return;
+    for (i = 0; i < cs.length; i++) {
+      c = cs[i]; if (c.got) continue;
+      p = coinPos(c, G.time);
+      if (Math.hypot(b.x - p.x, b.y - p.y) > (c.type === 'glow' ? 20 : 18)) continue;
+      coinTake(c, p);
+      G.coinPts = (G.coinPts || 0) + 1; if (c.type === 'glow') G.coinW = (G.coinW || 0) + 1; else G.coinG = (G.coinG || 0) + 1;
+      if (MP.on && MP.M && MP.M.cg) { if (c.type === 'glow') MP.M.cw[MP.me]++; else MP.M.cg[MP.me]++; }
+      if (c.type === 'glow') { if (G.strokes > 0) G.strokes--; G.coinN = (G.coinN || 0) + 1; }
+      if (MP.on && MP.M) { MP.M.rp[MP.me] += 1; mpSend({ t: 'hz', k: 'coin', i: i }); } else G.points += 1;
+      toast(c.type === 'glow' ? 'Glowing coin! +1 point and an extra shot.' : 'Gold coin! +1 point.', 2.4);
+      updateHUD();
+    }
   }
   function drawCoin(t) {
-    var c = G.L && G.L.coin; if (!c || c.got) return;
-    var w = Math.cos(t * 3.2), bob = Math.sin(t * 2.4) * 1.5, rx = Math.max(0.18, Math.abs(w)) * 8.5;
-    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(c.x + 1, c.y + 7, 7, 2.6, 0, 0, 6.2832); ctx.fill();
-    ctx.save(); ctx.translate(c.x, c.y - 3 + bob);
-    ctx.fillStyle = '#b9871c'; ctx.beginPath(); ctx.ellipse(0, 0, rx + 1.3, 9.8, 0, 0, 6.2832); ctx.fill();
-    ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.ellipse(0, 0, rx, 8.6, 0, 0, 6.2832); ctx.fill();
-    ctx.strokeStyle = '#e6a91d'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.65, 5.8, 0, 0, 6.2832); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,' + (0.35 + 0.35 * Math.max(0, Math.sin(t * 3.2 + 1))) + ')'; ctx.beginPath(); ctx.ellipse(-rx * 0.35, -3.4, Math.max(1, rx * 0.22), 2.6, 0.3, 0, 6.2832); ctx.fill();
-    ctx.restore();
+    var cs = G.L && G.L.coins, i, c, p, w, bob, rx, glow, pulse, g, k, a;
+    if (!cs) return;
+    for (i = 0; i < cs.length; i++) {
+      c = cs[i]; if (c.got) continue;
+      p = coinPos(c, t); glow = c.type === 'glow';
+      w = Math.cos(t * 3.2 + i), bob = Math.sin(t * 2.4 + i) * 1.8, rx = Math.max(0.22, Math.abs(w)) * 11;
+      if (glow) {
+        pulse = 0.6 + 0.4 * Math.sin(t * 5 + i);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        g = ctx.createRadialGradient(p.x, p.y - 3, 2, p.x, p.y - 3, 40);
+        g.addColorStop(0, 'rgba(160,245,255,' + (0.55 * pulse + 0.2) + ')'); g.addColorStop(0.5, 'rgba(255,230,120,' + 0.18 * pulse + ')'); g.addColorStop(1, 'rgba(255,230,120,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y - 3, 40, 0, 6.2832); ctx.fill();
+        for (k = 0; k < 4; k++) { a = t * 2.2 + k * 1.5708 + i; ctx.fillStyle = 'rgba(255,255,255,' + (0.5 + 0.5 * Math.sin(t * 6 + k)) + ')'; ctx.beginPath(); ctx.arc(p.x + Math.cos(a) * 20, p.y - 3 + Math.sin(a) * 15, 1.8, 0, 6.2832); ctx.fill(); }
+        ctx.restore();
+      } else {
+        ctx.strokeStyle = 'rgba(255,214,70,' + (0.35 + 0.25 * Math.sin(t * 3 + i)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y - 3, 17 + Math.sin(t * 3 + i) * 2, 0, 6.2832); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(p.x + 1, p.y + 9, 9, 3, 0, 0, 6.2832); ctx.fill();
+      ctx.save(); ctx.translate(p.x, p.y - 3 + bob);
+      ctx.fillStyle = glow ? '#4fb8c9' : '#b9871c'; ctx.beginPath(); ctx.ellipse(0, 0, rx + 1.5, 12.2, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = glow ? '#c9fbff' : '#ffd23f'; ctx.beginPath(); ctx.ellipse(0, 0, rx, 10.8, 0, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = glow ? '#fff7c2' : '#e6a91d'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.65, 7.4, 0, 0, 6.2832); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.4 + 0.4 * Math.max(0, Math.sin(t * 3.2 + 1 + i))) + ')'; ctx.beginPath(); ctx.ellipse(-rx * 0.35, -4.2, Math.max(1.2, rx * 0.22), 3.2, 0.3, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    }
   }
 
   /* ---------- clock-driven state ---------- */
@@ -4625,7 +4745,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function hzRecv(d) {
     var L = G.L;
     if (!L || !L.hz) return;
-    if (d.k === 'coin') { if (L.coin && !L.coin.got) { L.coin.got = true; burst(L.coin.x, L.coin.y, '#ffd84a', 16, 130, 0.8); sfx.coin(); } return; }
+    if (d.k === 'coin') { var cc = L.coins && L.coins[d.i | 0]; if (cc && !cc.got) coinTake(cc, coinPos(cc, G.time)); return; }
     if (d.k === 'pud' && L.dyn.length < 40) L.dyn.push(mkDyn(+d.x, +d.y, clamp(+d.r, 8, 70), +d.sd || 1, G.time));
     else if (d.k === 'toss' && Array.isArray(d.a)) {
       d.a.slice(0, 12).forEach(function (q) {
@@ -5232,7 +5352,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (MP.on && MP.started && G.time > (MP.pingT || 0)) { MP.pingT = G.time + 2; mpSend({ t: 'pg', c: performance.now() }); }
     oppStep(dt);
     if (MP.pendDone && !oppBusy()) { var pk = MP.pendDone; MP.pendDone = null; mpEndShot(pk === 'sink'); }
-    if (!watching()) { stepObstacles(G.obs, dt); pushBall(dt); coinCheck(); }
+    if (!watching()) { stepObstacles(G.obs, dt); pushBall(dt); coinStep(dt); coinCheck(); }
     hzUpdate(dt);
     if (myTurn() && G.state !== 'between' && !MP.over) { MP.snapT -= dt; if (MP.snapT <= 0) { MP.snapT = 0.066; mpSnap(); } }
     if (G.bird) { G.bird.t += dt; if (G.bird.t > 2.9) G.bird = null; }
