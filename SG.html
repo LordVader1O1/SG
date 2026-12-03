@@ -1500,7 +1500,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     return false;
   }
   function validObstacle(o, L, list) {
-    var fps = footprint(o), mv = isMoving(o), i, j, k, f, og, wallM = mv ? 14 : 2 * R + 6, hazM = mv ? 36 : 14, teeM = mv ? 50 : 34;
+    var fps = footprint(o), mv = isMoving(o), i, j, k, f, og, wallM = mv ? 14 : 2 * R + 6, hazM = mv ? 36 : 14, teeM = mv ? 50 : 34, big = o.kind === 'croc';
+    if (big) { wallM = 2 * o.r; hazM = 2 * o.r; }
     for (i = 0; i < fps.length; i++) {
       f = fps[i];
       if (f.x < 0 || f.y < 0 || f.x > L.W || f.y > L.H) return false;
@@ -1511,7 +1512,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       if (Math.hypot(f.x - L.hole.x, f.y - L.hole.y) < f.r + 46) return false;
       for (j = 0; j < list.length; j++) {
         og = footprint(list[j]);
-        for (k = 0; k < og.length; k++) if (Math.hypot(f.x - og[k].x, f.y - og[k].y) < f.r + og[k].r + 2 * R + 6) return false;
+        for (k = 0; k < og.length; k++) if (Math.hypot(f.x - og[k].x, f.y - og[k].y) < f.r + og[k].r + 2 * R + 6 + (big ? 2 * o.r : 0)) return false;
       }
     }
     return true;
@@ -1546,7 +1547,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     return o;
   }
   function animalBlocked(o, x, y) {
-    var L = G.L, r = o.r + 3, i, p, fp, k, fps;
+    var L = G.L, r = o.kind === 'croc' ? o.r * 3 : o.r + 3, i, p, fp, k, fps;
     if (distToSolid(L, x, y, r + 4) < r + 4) return true;
     if (hazardNear(L, x, y, r + 6)) return true;
     if (Math.hypot(x - L.tee.x - L.tee.w / 2, y - L.tee.y - L.tee.h / 2) < r + L.tee.r + 6) return true;
@@ -4100,8 +4101,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var gw = L.gw, gh = L.gh, fl = L.floorList, minX = 9999, maxX = -1, minY = 9999, maxY = -1, i, c, gx, gy, horiz, a, b, cc, cands = [], ok, solids, idx, d, cx, cy;
     for (i = 0; i < fl.length; i++) { c = fl[i]; gx = c % gw; gy = (c / gw) | 0; if (gx < minX) minX = gx; if (gx > maxX) maxX = gx; if (gy < minY) minY = gy; if (gy > maxY) maxY = gy; }
     var teeX = L.tee.x + L.tee.w / 2, teeY = L.tee.y + L.tee.h / 2, oMinX = minX, oMaxX = maxX, oMinY = minY, oMaxY = maxY, pass, relax;
-    minX = Math.max(0, minX - 1); maxX = Math.min(gw - 1, maxX + 1); minY = Math.max(0, minY - 1); maxY = Math.min(gh - 1, maxY + 1);
-    for (pass = 0; pass < (force ? 2 : 1) && !cands.length; pass++) { relax = pass === 1;
+    minX = 0; maxX = gw - 1; minY = 0; maxY = gh - 1;
+    for (pass = 0; pass < 3 && !cands.length; pass++) { relax = pass >= 1;
     for (horiz = 0; horiz < 2; horiz++) {
       var A0 = horiz ? oMinY + 1 : oMinX + 1, A1 = horiz ? oMaxY - thick : oMaxX - thick, B0 = horiz ? minX : minY, B1 = horiz ? maxX : maxY;
       for (a = A0; a <= A1; a++) {
@@ -4113,6 +4114,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
           gx = horiz ? b : a + cc; gy = horiz ? a + cc : b; idx = gy * gw + gx; cx = (gx + 0.5) * CS; cy = (gy + 0.5) * CS;
           if (L.solid[idx] === 1) { solids++; continue; }
           if (L.lm[idx]) ok = false;
+          else if (pass === 2) { /* last resort: only the tee and hole are protected, anything else is cleared away */ }
           else if (relax) { for (var zq = 0; zq < L.zones.length; zq++) if (Math.hypot(cx - (L.zones[zq].x + L.zones[zq].w / 2), cy - (L.zones[zq].y + L.zones[zq].h / 2)) < L.zones[zq].w / 2 + 24) ok = false; }
           else if (L.water[idx] || L.wd[idx] >= 0 || hazardNear(L, cx, cy, 22) || puddleAt(L, cx, cy, 1) || puddleAt(L, cx, cy, 2) || puddleAt(L, cx - 14, cy - 14, 2) || puddleAt(L, cx + 14, cy + 14, 2) || puddleAt(L, cx - 14, cy + 14, 1) || puddleAt(L, cx + 14, cy - 14, 1)) ok = false;
         }
@@ -4129,8 +4131,17 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       gx = pick.h ? b : pick.a + cc; gy = pick.h ? pick.a + cc : b; idx = gy * gw + gx;
       if (L.solid[idx] === 1) { L.solid[idx] = 0; added.push(idx); }
       L.terr[idx] = 0; L.lm[idx] = 1; L.water[idx] = 0; L.wd[idx] = -1;
+      if (L.pbk) L.pbk[idx] = undefined;
     }
     if (added.length) L.floorList = Int32Array.from(Array.prototype.slice.call(L.floorList).concat(added));
+    /* pits and nests under the new road go, and so do any puddle blobs that overlap it */
+    var lx0 = lane.horiz ? lane.x0 : lane.x0, ly0 = lane.y0, lx1 = lane.horiz ? lane.x0 + lane.len : lane.x0 + lane.w, ly1 = lane.horiz ? lane.y0 + lane.w : lane.y0 + lane.len;
+    L.zones = L.zones.filter(function (z) { return !(z.x + z.w > lx0 - 6 && z.x < lx1 + 6 && z.y + z.h > ly0 - 6 && z.y < ly1 + 6); });
+    if (L.pud) ['water', 'mud'].forEach(function (k) { L.pud[k] = L.pud[k].filter(function (q) { return !(q.x + q.r > lx0 && q.x - q.r < lx1 && q.y + q.r > ly0 && q.y - q.r < ly1); }); });
+    if (L.pbk) for (idx = 0; idx < L.pbk.length; idx++) if (L.pbk[idx]) L.pbk[idx] = L.pbk[idx].filter(function (q) { return !(q.x + q.r > lx0 && q.x - q.r < lx1 && q.y + q.r > ly0 && q.y - q.r < ly1); });
+    /* the road runs on past the edge of the map into the dark, so it reads as a road across the whole world */
+    var OUT = 700; lane.o = OUT;
+    if (lane.horiz) { lane.x0 -= OUT; lane.len += OUT * 2; } else { lane.y0 -= OUT; lane.len += OUT * 2; }
     lane.type = type; lane.items = []; hz.lanes.push(lane);
     return lane;
   }
@@ -4144,7 +4155,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 
   var HZBUILD = {
     road: function (L, rng, hz) {
-      var lane = hzFullLane(L, rng, hz, 'road', 2) || hzLane(L, rng, hz, 'road', 2, 7), d, n, i, truck;
+      var lane = hzFullLane(L, rng, hz, 'road', 2), d, n, i, truck;
       if (!lane) return false;
       /* every vehicle in a direction shares one speed and one loop length and they are spaced evenly round it, so none can catch up with or pass through another */
       for (d = 0; d < 2; d++) {
@@ -4160,14 +4171,14 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       return true;
     },
     rail: function (L, rng, hz) {
-      var lane = hzFullLane(L, rng, hz, 'rail', 1, true) || hzLane(L, rng, hz, 'rail', 1, 7), spd;
+      var lane = hzFullLane(L, rng, hz, 'rail', 1, true), spd;
       if (!lane) return false;
       spd = 300 + rng() * 80;
       hzItem(lane, { dir: rng() < 0.5 ? 1 : -1, lat: 20, spd: spd, len: 250 + rng() * 190, wid: 30, gap: spd * (4.5 + rng() * 4), off: rng() * 3000 });
       return true;
     },
     cart: function (L, rng, hz) {
-      var lane = hzFullLane(L, rng, hz, 'cart', 1) || hzLane(L, rng, hz, 'cart', 1, 6), n, i, dir;
+      var lane = hzFullLane(L, rng, hz, 'cart', 1, true), n, i, dir;
       if (!lane) return false;
       dir = rng() < 0.5 ? 1 : -1; n = clamp(Math.round(lane.len / 420 + rng()), 1, 3);
       var cs = 120 + rng() * 55, cg = 160 + rng() * 260, cC = lane.len + 34 + cg, cb = rng() * cC;
@@ -4293,6 +4304,30 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       L.coins.push({ hx: x, hy: y, type: type, got: false, ph: rng() * 6.2832, r1: 16 + rng() * 8, r2: 10 + rng() * 8, w1: 0.45 + rng() * 0.3, w2: 0.6 + rng() * 0.4 });
       return;
     }
+  }
+  /* on the second-to-last shot without a pot, a glowing coin appears far away: catching it gives another shot */
+  function rescueCoin() {
+    var L = G.L, key = MP.on ? MP.me : 0, b = G.ball, fl = L.floorList, c, gx, gy, x, y, i, a, q, ok, cand = [], t, k, coin;
+    if (!L.resc) L.resc = {};
+    if (L.resc[key] || G.L.limit < 3 || b.hidden) return;
+    L.resc[key] = true;
+    for (t = 0; t < 400; t++) {
+      c = fl[Math.floor(Math.random() * fl.length)]; gx = c % L.gw; gy = Math.floor(c / L.gw);
+      if (!hzClean(L, gx, gy)) continue;
+      x = (gx + 0.5) * CS; y = (gy + 0.5) * CS;
+      if (distToSolid(L, x, y, 40) < 40 || Math.hypot(x - L.hole.x, y - L.hole.y) < 60) continue;
+      ok = true; for (a = 0; a < 8; a++) { q = cellOf(L, x + Math.cos(a * 0.7854) * 30, y + Math.sin(a * 0.7854) * 30); if (L.terr[q] !== 0 || L.water[q] || L.lm[q]) ok = false; }
+      if (ok) for (i = 0; i < L.coins.length; i++) if (!L.coins[i].got && Math.hypot(L.coins[i].hx - x, L.coins[i].hy - y) < 70) ok = false;
+      if (ok) cand.push({ x: x, y: y, d: Math.hypot(x - b.x, y - b.y) });
+    }
+    if (!cand.length) return;
+    cand.sort(function (p, r) { return r.d - p.d; });
+    k = cand[Math.floor(Math.random() * Math.min(4, cand.length))];
+    coin = { hx: Math.round(k.x), hy: Math.round(k.y), type: 'glow', got: false, ph: Math.random() * 6.2832, r1: 16 + Math.random() * 8, r2: 10 + Math.random() * 8, w1: 0.45 + Math.random() * 0.3, w2: 0.6 + Math.random() * 0.4 };
+    L.coins.push(coin);
+    if (MP.on) mpSend({ t: 'hz', k: 'resc', c: coin, p: key });
+    burst(coin.hx, coin.hy, '#aef6ff', 20, 140, 0.9);
+    toast('Two shots left! A glowing coin appeared far away. Catch it for another shot.', 3.4);
   }
   function coinTotals(L) { var tg = 0, tw = 0; (L.coins || []).forEach(function (c) { if (c.type === 'glow') tw++; else tg++; }); return { tg: tg, tw: tw }; }
   function coinLine(g, tg, w, tw) { return tg + tw ? 'Coins: gold ' + g + ' of ' + tg + ' · glowing ' + w + ' of ' + tw + ' · ' + (tg - g + tw - w) + ' missed' : ''; }
@@ -4832,6 +4867,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function hzRecv(d) {
     var L = G.L;
     if (!L || !L.hz) return;
+    if (d.k === 'resc' && d.c && isFinite(d.c.hx) && isFinite(d.c.hy)) { if (!L.resc) L.resc = {}; if (!L.resc[d.p | 0]) { L.resc[d.p | 0] = true; var rc = d.c; L.coins.push({ hx: +rc.hx, hy: +rc.hy, type: 'glow', got: false, ph: +rc.ph || 0, r1: clamp(+rc.r1 || 18, 8, 30), r2: clamp(+rc.r2 || 12, 6, 24), w1: clamp(+rc.w1 || 0.5, 0.2, 1.2), w2: clamp(+rc.w2 || 0.7, 0.2, 1.4) }); burst(+rc.hx, +rc.hy, '#aef6ff', 20, 140, 0.9); } return; }
     if (d.k === 'coin') { var cc = L.coins && L.coins[d.i | 0]; if (cc && !cc.got) coinTake(cc, coinPos(cc, G.time)); return; }
     if (d.k === 'pud' && L.dyn.length < 40) L.dyn.push(mkDyn(+d.x, +d.y, clamp(+d.r, 8, 70), +d.sd || 1, G.time));
     else if (d.k === 'toss' && Array.isArray(d.a)) {
@@ -4936,8 +4972,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
           if (trainWarn(lane, it, t)) {
             ctx.fillStyle = 'rgba(230,50,40,' + (0.10 + 0.10 * Math.sin(t * 14)) + ')'; ctx.fillRect(0, 0, lane.len, w);
             var on = Math.sin(t * 12) > 0;
-            ctx.fillStyle = on ? '#ff3b30' : '#6a1a16'; ctx.beginPath(); ctx.arc(7, 7, 3.6, 0, 6.2832); ctx.arc(lane.len - 7, w - 7, 3.6, 0, 6.2832); ctx.fill();
-            ctx.fillStyle = on ? '#6a1a16' : '#ff3b30'; ctx.beginPath(); ctx.arc(lane.len - 7, 7, 3.6, 0, 6.2832); ctx.arc(7, w - 7, 3.6, 0, 6.2832); ctx.fill();
+            ctx.fillStyle = on ? '#ff3b30' : '#6a1a16'; ctx.beginPath(); ctx.arc((lane.o || 0) + 7, 7, 3.6, 0, 6.2832); ctx.arc(lane.len - (lane.o || 0) - 7, w - 7, 3.6, 0, 6.2832); ctx.fill();
+            ctx.fillStyle = on ? '#6a1a16' : '#ff3b30'; ctx.beginPath(); ctx.arc(lane.len - (lane.o || 0) - 7, 7, 3.6, 0, 6.2832); ctx.arc((lane.o || 0) + 7, w - 7, 3.6, 0, 6.2832); ctx.fill();
           }
         }
       }
@@ -5441,7 +5477,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (MP.on && MP.started && G.time > (MP.pingT || 0)) { MP.pingT = G.time + 2; mpSend({ t: 'pg', c: performance.now() }); }
     oppStep(dt);
     if (MP.pendDone && !oppBusy()) { var pk = MP.pendDone; MP.pendDone = null; mpEndShot(pk === 'sink'); }
-    if (!watching()) { stepObstacles(G.obs, dt); pushBall(dt); coinStep(dt); coinCheck(); }
+    if (!watching()) { if (G.state === 'aim' && G.strokes >= G.L.limit - 2 && !G.aim && !(MP.on && !(MP.started && MP.M))) rescueCoin(); stepObstacles(G.obs, dt); pushBall(dt); coinStep(dt); coinCheck(); }
     hzUpdate(dt);
     if (myTurn() && G.state !== 'between' && !MP.over) { MP.snapT -= dt; if (MP.snapT <= 0) { MP.snapT = 0.066; mpSnap(); } }
     if (G.bird) { G.bird.t += dt; if (G.bird.t > 2.9) G.bird = null; }
@@ -5620,6 +5656,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     ['👥', 'Online play', 'Up to 4 players, turn by turn. First to pot scores 2. Everyone else keeps playing until they pot for 1 point or run out of shots.'],
     ['⏱️', 'Turn timer', '30 seconds per turn. Two minutes of missed time drops you from the game.'],
     ['🖐️', 'Your turn is safe', 'If wind, an animal, a cat or a tornado moves your ball, you still take your shot afterwards.'],
+    ['🪙', 'Rescue coin', 'If you reach your second-to-last shot without potting, a glowing coin appears far away. Catch it for another shot.'],
     ['🏳️', 'Placing the ball', 'On the first shot of a hole, tap inside the green start circle to place your ball.'],
     ['🔍', 'Zoom', 'Pinch or use the mouse wheel to zoom the course.']
   ];
