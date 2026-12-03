@@ -235,6 +235,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .gbody { max-height: min(62vh, 560px); overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; display: flex; flex-direction: column; gap: 10px; }
 .gbody h4 { margin: 8px 0 0; font-size: calc(12px * var(--ts, 1)); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
 .gbody .legend { grid-template-columns: 1fr; }
+.gbody .legend.noic li { grid-template-columns: 1fr; }
 .gbody .ic { width: 28px; height: 28px; display: grid; place-items: center; font-size: 20px; line-height: 1; }
 .gbody .tag { display: inline-block; font-size: calc(11px * var(--ts, 1)); font-weight: 700; border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; margin: 3px 4px 0 0; color: var(--muted); }
 .gdcard { width: min(100%, 560px); }
@@ -5615,10 +5616,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     ['🏳️', 'Placing the ball', 'On the first shot of a hole, tap inside the green start circle to place your ball.'],
     ['🔍', 'Zoom', 'Pinch or use the mouse wheel to zoom the course.']
   ];
-  function guideRows(rows) { return '<ul class="legend">' + rows.map(function (r) { return '<li>' + (r[0].charAt(0) === '<' ? r[0] : '<span class="ic">' + r[0] + '</span>') + '<div><b>' + r[1] + '</b><span>' + r[2] + '</span></div></li>'; }).join('') + '</ul>'; }
+  function guideRows(rows, icons) { return '<ul class="legend' + (icons ? '' : ' noic') + '">' + rows.map(function (r) { return '<li>' + (!icons ? '' : r[0].charAt(0) === '<' ? r[0] : '<span class="ic">' + r[0] + '</span>') + '<div><b>' + r[1] + '</b><span>' + r[2] + '</span></div></li>'; }).join('') + '</ul>'; }
   function guideTab(t) {
     var h = '', i;
-    if (t === 'terrain') return guideRows(GUIDE_TERRAIN);
+    if (t === 'terrain') return guideRows(GUIDE_TERRAIN, true);
     if (t === 'biomes') {
       var BE = { meadow: '🌳', forest: '🌲', snow: '❄️', desert: '🏜️', swamp: '🐊', jungle: '🌴', beach: '🏖️', city: '🏙️', cave: '🕳️', volcano: '🌋' };
       var BN = { meadow: 'Open grass and small ponds.', forest: 'Dense trees, stumps and logs.', snow: 'Pale ground: wind is drawn darker. Reindeer and polar bears.', desert: 'Dry and windy with sand blown about. Lizards and snakes.', swamp: 'Lots of water. Frogs and crocodiles.', jungle: 'Thick and twisty. Frogs and snakes.', beach: 'Sand, ramps and crabs. Lizards and ducks.', city: 'Concrete everywhere with roads and rails.', cave: 'Dark rock, webs and spiders. Bats overhead.', volcano: 'Lava instead of water, geysers and rock. Lizards and snakes.' };
@@ -5627,8 +5628,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
         if (b.id === 'cave') an = ['Bat', 'Spider'];
         var hz = Object.keys(CHAL_W[b.id] || {}).map(function (k) { return CHAL_NAMES[k] || k; });
         if (b.id === 'beach') hz.push('Crabs');
-        return '<div><b>' + BE[b.id] + ' ' + b.name + '</b><span style="display:block;color:var(--muted);font-size:calc(13px * var(--ts, 1))">' + (BN[b.id] || '') + '</span>' +
-          an.map(function (x) { return '<span class="tag">' + x + '</span>'; }).join('') + hz.map(function (x) { return '<span class="tag">⚠ ' + x + '</span>'; }).join('') + '</div>';
+        return '<div><b>' + b.name + '</b><span style="display:block;color:var(--muted);font-size:calc(13px * var(--ts, 1))">' + (BN[b.id] || '') + '</span>' +
+          an.map(function (x) { return '<span class="tag">' + x + '</span>'; }).join('') + hz.map(function (x) { return '<span class="tag">' + x + '</span>'; }).join('') + '</div>';
       }).join('');
     }
     if (t === 'animals') { return guideRows(Object.keys(GUIDE_ANIMALS).map(function (k) { return GUIDE_ANIMALS[k]; })); }
