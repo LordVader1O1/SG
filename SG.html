@@ -138,6 +138,28 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   .app > .course { grid-column: 2; grid-row: 1 / span 5; width: 100%; aspect-ratio: auto; height: max(560px, calc(100vh - 64px)); }
 }
 
+/* phones and tablets: the course fills the whole screen; a thin tab at the top slides the menus down and shrinks the course */
+.mtab { display: none; }
+.menus { display: contents; }
+@media (pointer: coarse), (max-width: 700px) {
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { padding: 0; }
+  .app { max-width: none; width: 100%; height: 100dvh; gap: 0; display: flex; flex-direction: column; margin: 0; }
+  .mtab { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 10px; width: 100%; height: 38px; padding: 0 14px; font: inherit; font-size: calc(15px * var(--ts, 1)); font-weight: 700; color: var(--ink); background: var(--surface); border: 0; border-bottom: 1px solid var(--line); cursor: pointer; z-index: 5; }
+  .mtab .mt-l { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .mtab .mt-h, .mtab .mt-s { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .mtab .mt-p { display: flex; gap: 4px; align-items: center; flex-wrap: nowrap; overflow: hidden; }
+  .mtab .mt-p i { width: 10px; height: 10px; flex: none; border-radius: 50%; border: 2px solid var(--ink); }
+  .mtab .mt-p i.u { background: var(--ink); }
+  .mtab .mt-p b { font-weight: 700; font-size: calc(13px * var(--ts, 1)); }
+  .mtab .mt-r { flex: none; font-size: calc(14px * var(--ts, 1)); line-height: 1; transition: transform 0.2s; }
+  .app.menu-open .mtab .mt-r { transform: rotate(180deg); }
+  .menus { display: none; flex: none; flex-direction: column; gap: 12px; max-height: 62dvh; overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px 14px; background: var(--bg); border-bottom: 1px solid var(--line); -webkit-user-select: text; user-select: text; }
+  .app.menu-open .menus { display: flex; }
+  .app > .guide { display: none; }
+  .course { flex: 1 1 auto; min-height: 0; width: 100%; max-width: none; aspect-ratio: auto; margin: 0; border-radius: 0; box-shadow: none; }
+}
+
 /* settings panel */
 .setpanel { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(8, 24, 15, 0.55); }
 .setpanel[hidden] { display: none; }
@@ -241,6 +263,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 
 .gtabs { display: flex; gap: 6px; flex-wrap: wrap; position: sticky; top: 0; background: var(--bg, #f3f7ef); padding: 2px 0 8px; z-index: 1; }
 .gtabs button { font: inherit; font-weight: 700; font-size: calc(13px * var(--ts, 1)); color: var(--ink); background: transparent; border: 1.5px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.gbody[hidden] { display: none; }
 .gtabs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .gbody { max-height: min(62vh, 560px); overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; display: flex; flex-direction: column; gap: 10px; }
 .gbody h4 { margin: 8px 0 0; font-size: calc(12px * var(--ts, 1)); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
@@ -260,7 +283,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 @media (prefers-reduced-motion: reduce) { .btn:active, .lock:active { transform: none; } }
 </style>
 
-<main class="app">
+<main class="app" id="app">
+  <button class="mtab" id="menuTab" type="button" aria-expanded="false"><span class="mt-l"><span class="mt-h" id="mtH"></span><span class="mt-p" id="mtP"></span><span class="mt-s" id="mtS"></span></span><span class="mt-r" aria-hidden="true">&#9662;</span></button>
+  <div class="menus" id="menus">
   <header class="top">
     <h1 class="brand">Short Grass</h1>
     <div class="ver" id="verSide"></div>
@@ -288,6 +313,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       <div class="points" id="points">0</div>
     </div>
   </section>
+
+  </div>
 
   <div class="course" id="course">
     <canvas id="cv" role="img" aria-label="Mini golf course. Drag back and release to hit the ball."></canvas>
@@ -1353,7 +1380,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (fb === undefined && !MP.on && G.spaceQ > 0) fb = 'space';
     var wasSp = !!(G.L && G.L.bio && G.L.bio.id === 'space');
     if (fb === 'space') { G.spLast = G.spaceQ <= 1; G.spaceQ = Math.max(0, G.spaceQ - 1); } else { G.spaceQ = 0; G.spLast = false; }
-    G.deb = []; G.cine = null; G.aliens = []; G.vac = false; G.alienPend = 0; G.zapLv = 1; fb = fb || undefined; HOLE_R = 13; G.pw = []; G.zap = G.ghost = G.mow = false; G.ufo = null; G.nuke = null; G.bh = false; G.hungry = false;
+    G.deb = []; G.cine = null; G.aliens = []; G.gtrail = []; G.vac = false; G.alienPend = 0; G.zapLv = 1; fb = fb || undefined; HOLE_R = 13; G.pw = []; G.zap = G.ghost = G.mow = false; G.ufo = null; G.nuke = null; G.bh = false; G.hungry = false;
     G.shotFlag = false; G.bank = 0; G.coinN = 0; G.coinPts = 0; G.coinG = 0; G.coinW = 0; G.pois = [0, 0]; G.snare = null; G.spring = null; G.brk = null; G.ev = { water: 0, eaten: 0, stolen: 0, pit: 0, poison: 0, web: 0, wind: 0, mud: 0, killed: 0 }; G.windRun = 0; G.mudRun = 0; G.air = null; G.hzCd = 0;
     for (t = 0; t < 10; t++) {
       sd = seed === undefined ? undefined : ((seed + t * 104729) >>> 0);
@@ -1500,6 +1527,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   /* ---------- obstacles of every size ---------- */
   var RNG = Math.random;
   function rand(a, b) { return a + RNG() * (b - a); }
+  function ghostOn() { return !!G.ghost || (!watching() && G.state === 'aim' && pkW(poisIdx()).g > 0); }
   function isAnimal(o) { return ANIMALS[o.kind] !== undefined; }
   var SPAWN_BIO = null;
   function animalFor(k) { if (!SPAWN_BIO) return k; if (k === 'hedgehog') return SPAWN_BIO.anim[0]; if (k === 'duck') return SPAWN_BIO.anim[1]; return k; }
@@ -1619,7 +1647,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function stepAnimal(o, dt) {
     if (G.L && G.L.bio.id === 'space') { spaceFloat(o, dt); return; }
     if (o.kind === 'cat' && catPlay(o, dt)) return;
-    if (o.kind === 'spider' && G.snare && G.state === 'aim' && !G.ball.hidden && spiderHunt(o, dt)) return;
+    if (o.kind === 'spider' && G.snare && G.state === 'aim' && !G.ball.hidden && !ghostOn() && spiderHunt(o, dt)) return;
     o.face += angDiff(o.hd, o.face) * Math.min(1, dt * (o.kind === 'snake' ? 3.2 : 9));
     if (o.pause > 0) { o.pause -= dt; o.vx = 0; o.vy = 0; return; }
     o.turnT -= dt;
@@ -1664,7 +1692,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   }
   function pushBall(dt) {
     var b = G.ball, i, o, dx, dy, d, nx, ny, ov, x, y;
-    if (!(G.state === 'aim' || (G.state === 'roll' && Math.hypot(b.vx, b.vy) <= 45)) || G.aim || b.hidden || G.air || G.snare) return;
+    if (!(G.state === 'aim' || (G.state === 'roll' && Math.hypot(b.vx, b.vy) <= 45)) || G.aim || b.hidden || G.air || G.snare || ghostOn()) return;
     for (i = 0; i < G.obs.length; i++) {
       o = G.obs[i];
       if (!isAnimal(o) || o.fly || o.kind === 'bat' || o.kind === 'cat') continue;
@@ -1715,14 +1743,15 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function physics(h) {
     var b = G.ball, L = G.L, i, wx = 0, wy = 0, z, ci = cellOf(L, b.x, b.y), tid = L.terr[ci];
     if (G.ufo && G.air) return null;
-    if (!G.ghost && puddleAt(L, b.x, b.y, 1)) return 'water';
+    var gh = ghostOn();
+    if (!gh && puddleAt(L, b.x, b.y, 1)) return 'water';
     tid = puddleAt(L, b.x, b.y, 2) ? T_MUD : (tid === T_MUD ? 0 : tid);
-    if (G.ghost) tid = 0; else if (G.mow && tid === T_LONG) { mowAt(b.x, b.y); tid = 0; }
-    for (i = 0; i < L.zones.length; i++) {
+    if (gh) tid = 0; else if (G.mow && tid === T_LONG) { mowAt(b.x, b.y); tid = 0; }
+    for (i = 0; !gh && i < L.zones.length; i++) {
       z = L.zones[i];
       if (Math.abs(b.x - z.x - z.w / 2) < z.w && Math.abs(b.y - z.y - z.h / 2) < z.h && inEllipse(z, b.x, b.y, 0.82)) return z.type;
     }
-    if (!G.ghost && L.wd[ci] >= 0 && tid !== T_MUD && !puddleAt(L, b.x, b.y, 1)) { var wa = L.wa[ci]; wx = Math.cos(wa) * L.wf[ci]; wy = Math.sin(wa) * L.wf[ci]; }
+    if (!gh && L.wd[ci] >= 0 && tid !== T_MUD && !puddleAt(L, b.x, b.y, 1)) { var wa = L.wa[ci]; wx = Math.cos(wa) * L.wf[ci]; wy = Math.sin(wa) * L.wf[ci]; }
     var T = terrOf(L, tid), sp = Math.hypot(b.vx, b.vy);
     if (G.bh && G.state === 'roll') bhPull(b, h);
     if (sp > 0) {
@@ -1738,6 +1767,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     for (i = 0; i < G.obs.length; i++) {
       o = G.obs[i];
       if (o.fly) continue;
+      if (gh && (isAnimal(o) || o.kind === 'web' || o.kind === 'fan')) continue;
       if (Math.abs(b.x - o.x) > o.reach + R + 2 || Math.abs(b.y - o.y) > o.reach + R + 2) continue;
       if (o.kind === 'fan') {
         for (q = 0; q < 2; q++) {
@@ -1855,8 +1885,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       reg = regs[i]; if (reg.type !== 'wind') continue;
       if (reg.dir0 === undefined) { reg.dir0 = reg.dir; reg.force0 = reg.force; reg.ph = [hzHash(L.seed % 997 + k * 7.1) * 6.2832, hzHash(L.seed % 991 + k * 3.7 + 2) * 6.2832, hzHash(L.seed % 983 + k * 5.3 + 4) * 6.2832]; }
       k++;
-      dir = reg.dir0 + 1.5 * Math.sin(t * 0.012 + reg.ph[0]) + 0.6 * Math.sin(t * 0.027 + reg.ph[1]);
-      f = clamp(reg.force0 + 75 * Math.sin(t * 0.08 + reg.ph[2]), 150, 400);
+      dir = reg.dir0 + 1.5 * Math.sin(t * 0.05 + reg.ph[0]) + 0.6 * Math.sin(t * 0.11 + reg.ph[1]);
+      f = clamp(reg.force0 + 75 * Math.sin(t * 0.16 + reg.ph[2]), 150, 400);
       reg.dir = dir; reg.force = f; reg.wph = (reg.wph || 0) + dtw * (50 + f * 0.5); di = ((Math.round(dir / (Math.PI / 4)) % 8) + 8) % 8;
       for (c = 0; c < reg.cells.length; c++) { L.wd[reg.cells[c]] = di; L.wf[reg.cells[c]] = f; L.wa[reg.cells[c]] = dir; }
     }
@@ -2081,7 +2111,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       G.particles.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: life * (0.6 + Math.random() * 0.6), max: life, color: color, size: 1.5 + Math.random() * 2.5 });
     }
   }
-  function toast(text, secs) { G.toast = { text: text, t: secs }; }
+  function toast(text, secs) { G.toast = { text: text, t: secs * 1.5 + 1 }; }
 
   /* ---------- rounds and scoring ---------- */
   function startGame() {
@@ -2114,7 +2144,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
 
   /* ---------- overlays ---------- */
-  var VERSION = 'Version 98';
+  var VERSION = 'Version 104';
   function setOverlay(html) {
     overlay.innerHTML = html + '<div class="ver corner">' + VERSION + '</div>';
     overlay.hidden = false;
@@ -2145,6 +2175,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       '<input id="customN" type="number" inputmode="numeric" min="1" max="30" value="' + G.custom + '" aria-label="Number of holes">' +
       '<button type="button" data-act="cplus" aria-label="More holes">+</button>' +
       '<span>holes, 1 to 30</span></div></div>' +
+      '<div><span class="eyebrow" style="margin-bottom:6px">Computer players</span><div class="seg" role="group" aria-label="Computer players">' +
+      [0, 1, 2, 3].map(function (n) { return '<button type="button" data-act="bots" data-n="' + n + '" aria-pressed="' + (BOT.n === n) + '">' + (n ? n : 'None') + '</button>'; }).join('') + '</div>' +
+      (BOT.n ? '<div class="seg" role="group" aria-label="Computer skill" style="margin-top:8px">' + ['Rookie', 'Club', 'Pro'].map(function (nm, n) { return '<button type="button" data-act="bdiff" data-n="' + n + '" aria-pressed="' + (BOT.lvl === n) + '">' + nm + '</button>'; }).join('') + '</div>' : '') + '</div>' +
       '<p id="bestLine">' + bestLineText() + '</p>' +
       '<div class="actions"><button class="btn" type="button" data-act="start">Start Game</button>' +
       (mpAvailable() ? '<div class="mprow"><button class="btn secondary" type="button" data-act="mpcreate">Create game</button><button class="btn secondary" type="button" data-act="mpjoin">Join game</button></div><p class="mpnote">Up to four players online, directly between your browsers: no server. Each friend swaps two short codes with the host.</p>' : '') + '</div>' +
@@ -2230,8 +2263,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       var cin = $('customN'); if (cin) cin.value = G.custom;
       var bl = $('bestLine'); if (bl) bl.textContent = bestLineText();
       updateHUD();
+    } else if (act === 'bots' || act === 'bdiff') {
+      if (act === 'bots') BOT.n = clamp(+el.getAttribute('data-n') || 0, 0, 3); else BOT.lvl = clamp(+el.getAttribute('data-n') || 0, 0, 2);
+      saveBot(); showMenu();
     } else if (act === 'start' || act === 'again') {
-      startGame();
+      if (BOT.n > 0 && act === 'start') startBotGame(); else startGame();
     } else if (act === 'next') {
       G.idx++; loadLevel(G.idx); G.state = 'place'; hideOverlay(); sfx.ui();
     } else if (act === 'scorecard') {
@@ -2259,7 +2295,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function updateHUD() {
     $('holeNo').textContent = (G.idx + 1) + ' / ' + G.rounds;
     $('holeName').textContent = G.L.name;
-    $('points').textContent = MP.on ? MP.tot[MP.me] : G.points;
+    $('points').textContent = MP.on ? MP.tot[REAL()] : G.points;
     var pips = '';
     for (var i = 0; i < G.L.limit; i++) pips += '<span class="pip' + (i < G.strokes ? ' used' : '') + '"></span>';
     var pe = $('pips');
@@ -2269,7 +2305,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   }
   function stateHint() {
     if (G.toast) return G.toast.text;
-    if (G.state === 'place' && (!MP.on || !MP.started || MP.turn === MP.me)) return 'Tap inside the green circle to place your ball.';
+    if (G.state === 'place' && (!MP.on || !MP.started || MP.turn === REAL())) return 'Tap inside the green circle to place your ball.';
     return '';
   }
   function refreshUI() {
@@ -2278,10 +2314,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (h !== lastHint) { lastHint = h; hintEl.textContent = h; hintEl.hidden = !h; }
     if (G.L) { var bsy = (G.ball.y - G.cam.y) * G.cam.s + cv.height / 2, tp = lastTop === null ? bsy > cv.height / 2 : (lastTop ? bsy > cv.height * 0.42 : bsy > cv.height * 0.58); if (tp !== lastTop) { lastTop = tp; hintEl.classList.toggle('top', tp); tframe.classList.toggle('bot', !tp); } }
     var fk = '';
-    if (MP.on && MP.started && MP.M && !MP.over && G.state !== 'between' && G.state !== 'menu') fk = MP.turn + '|' + nameOf(MP.turn) + (MP.turn === MP.me ? '*' : '');
+    if (MP.on && MP.started && MP.M && !MP.over && G.state !== 'between' && G.state !== 'menu') fk = MP.turn + '|' + nameOf(MP.turn) + (MP.turn === REAL() ? '*' : '');
     if (fk !== lastFrame) {
       lastFrame = fk; tframe.hidden = !fk;
-      if (fk) { tframe.style.setProperty('--tc', BALLCOL[MP.turn][0]); tframeTxt.textContent = MP.turn === MP.me ? 'Your turn · ' + nameOf(MP.turn) : nameOf(MP.turn) + "'s turn"; }
+      if (fk) { tframe.style.setProperty('--tc', BALLCOL[MP.turn][0]); tframeTxt.textContent = MP.turn === REAL() ? 'Your turn · ' + nameOf(MP.turn) : nameOf(MP.turn) + "'s turn"; }
     }
   }
 
@@ -3043,14 +3079,14 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   }
 
   /* ---------- two-player games over the page's room ---------- */
-  var MP = { on: false, host: false, me: 0, n: 2, joined: false, started: false, turn: 0, M: null, tot: [0, 0], rows: [], snapT: 0, status: '', conns: [], up: null, pc: null, dc: null, out: [], names: [] };
+  var MP = { bots: [], on: false, host: false, me: 0, n: 2, joined: false, started: false, turn: 0, M: null, tot: [0, 0], rows: [], snapT: 0, status: '', conns: [], up: null, pc: null, dc: null, out: [], names: [] };
   var PL = [{ x: 0, y: 0, safe: null }, { x: 0, y: 0, safe: null }];
   var MY_NAME = '';
   try { MY_NAME = cleanName(localStorage.getItem('sg_name') || ''); } catch (e) {}
   function cleanName(x) { return String(x == null ? '' : x).replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12); }
-  function nameOf(i) { return i === MP.me ? (MY_NAME || 'Player ' + (i + 1)) : (MP.names[i] || 'Player ' + (i + 1)); }
+  function nameOf(i) { return i === REAL() ? (MY_NAME || 'Player ' + (i + 1)) : (MP.names[i] || 'Player ' + (i + 1)); }
   var BALLCOL = [['#ffffff', '#d4d8d2'], ['#ffe27a', '#e0a82a'], ['#ff8f86', '#d4463c'], ['#86c4ff', '#2f7fc9']];
-  function pname(i) { return i === MP.me ? 'You' : nameOf(i); }
+  function pname(i) { return i === REAL() ? 'You' : nameOf(i); }
   var curCol = BALLCOL[0], snapTarget = null, sfxRaw = {}, toastRaw = toast;
   var STATES = { aim: 1, place: 1, roll: 1, reset: 1, sink: 1, between: 1 };
   function r1(v) { return Math.round(v * 10) / 10; }
@@ -3125,14 +3161,158 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     return s;
   }
 
+
+  /* ---------- computer players ---------- */
+  var BOT = { n: 0, lvl: 1 };
+  try { var bs0 = JSON.parse(localStorage.getItem('sg_bots') || 'null'); if (bs0) { BOT.n = clamp(bs0.n | 0, 0, 3); BOT.lvl = clamp(bs0.lvl | 0, 0, 2); } } catch (e) {}
+  function saveBot() { try { localStorage.setItem('sg_bots', JSON.stringify(BOT)); } catch (e) {} }
+  var BOT_NAMES = [['Mulligan', 'Divot', 'Fluff'], ['Birdie', 'Bogey', 'Fairway'], ['Eagle', 'Albatross', 'Ace']];
+  var BOT_LV = [
+    { sa: 0.13, sp: 0.13, slip: 0.30, top: 8, wind: 0, th: [1.3, 2.4] },
+    { sa: 0.065, sp: 0.07, slip: 0.12, top: 4, wind: 0.5, th: [1.0, 1.9] },
+    { sa: 0.032, sp: 0.035, slip: 0.04, top: 2, wind: 1, th: [0.8, 1.5] }
+  ];
+  function isBot(i) { return !!(MP.bots && MP.bots[i]); }
+  function REAL() { return MP.host ? 0 : MP.me; }
+  function botSeats() { return Math.max(0, Math.min(BOT.n, 3 - joinedCount())); }
+  function botName(k) { return 'CPU ' + BOT_NAMES[BOT.lvl][k % 3]; }
+  function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) / 0.5; }
+  function botThink() { var th = BOT_LV[BOT.lvl].th; return th[0] + Math.random() * (th[1] - th[0]); }
+  function botStart(i) { G.bot = { i: i, t: 0, think: botThink() + 0.6, plan: null, aT: 0, dur: 0.8 }; }
+  /* what the computer knows of a course: walls, deadly cells (water, pits), hazard cells, and the walking distance to the hole */
+  function botMap(L) {
+    if (L.bm) return L.bm;
+    var gw = L.gw, gh = L.gh, N = gw * gh, fl = new Uint8Array(N), cost = new Float32Array(N), dist = new Float32Array(N), i, gx, gy, cx, cy, z, k, tid, q, qi, n, nx, ny, ni, c, d, dd;
+    for (gy = 0; gy < gh; gy++) for (gx = 0; gx < gw; gx++) {
+      i = gy * gw + gx; cx = (gx + 0.5) * CS; cy = (gy + 0.5) * CS;
+      if (solidCell(L, gx, gy)) { fl[i] = 1; continue; }
+      if (L.water[i]) fl[i] = 2;
+      for (k = 0; k < L.zones.length && !fl[i]; k++) { z = L.zones[k]; if ((z.type === 'pit' || z.type === 'water' || z.type === 'nest') && inEllipse(z, cx, cy, 1.1)) fl[i] = 2; }
+      if (!fl[i] && hazardNear(L, cx, cy, CS * 0.55)) fl[i] = 3;
+      tid = L.terr[i]; cost[i] = 1 + (tid === T_LONG ? 1.2 : 0) + (tid === T_MUD ? 1.5 : 0) + (fl[i] === 3 ? 5 : 0);
+    }
+    for (i = 0; i < N; i++) dist[i] = 1e9;
+    gx = clamp(Math.floor(L.hole.x / CS), 0, gw - 1); gy = clamp(Math.floor(L.hole.y / CS), 0, gh - 1);
+    q = [gy * gw + gx]; dist[q[0]] = 0; qi = 0;
+    while (qi < q.length && qi < 400000) {
+      i = q[qi++]; gx = i % gw; gy = (i - gx) / gw; d = dist[i];
+      for (ny = -1; ny <= 1; ny++) for (nx = -1; nx <= 1; nx++) {
+        if (!nx && !ny) continue;
+        if (gx + nx < 0 || gy + ny < 0 || gx + nx >= gw || gy + ny >= gh) continue;
+        ni = (gy + ny) * gw + gx + nx; if (fl[ni] === 1 || fl[ni] === 2) continue;
+        if (nx && ny && (fl[gy * gw + gx + nx] === 1 || fl[(gy + ny) * gw + gx] === 1)) continue;
+        dd = d + cost[ni] * ((nx && ny) ? 1.414 : 1);
+        if (dd < dist[ni]) { dist[ni] = dd; q.push(ni); }
+      }
+    }
+    L.bm = { fl: fl, dist: dist, gw: gw, gh: gh };
+    return L.bm;
+  }
+  function botField(M, x, y) {
+    var gx = Math.floor(x / CS), gy = Math.floor(y / CS), best = 1e9, dx, dy, nx, ny, v;
+    for (dy = -1; dy <= 1; dy++) for (dx = -1; dx <= 1; dx++) {
+      nx = gx + dx; ny = gy + dy; if (nx < 0 || ny < 0 || nx >= M.gw || ny >= M.gh) continue;
+      v = M.dist[ny * M.gw + nx]; if (v > 1e8) continue;
+      v = v * CS + Math.hypot(x - (nx + 0.5) * CS, y - (ny + 0.5) * CS);
+      if (v < best) best = v;
+    }
+    return best;
+  }
+  function botRoll(T, v0) {
+    var v = v0, s0 = 0, S = [0], V = [v0], h = 1 / 120;
+    while (v > STOP && S.length < 1500) { v = v * Math.exp(-T.drag * h) - T.fr * h; if (v <= 0) break; s0 += v * h; S.push(s0); V.push(v); }
+    return { S: S, V: V };
+  }
+  /* picks a shot the way a decent player would: judge every angle and power, favour the one that ends nearest the hole by a safe route, then add human error */
+  function botPlan() {
+    var L = G.L, b = G.ball, lv = BOT_LV[BOT.lvl], M = botMap(L), pf = isPoisoned() ? 0.5 : 1, ci = cellOf(L, b.x, b.y), tid = L.terr[ci] === T_MUD ? T_MUD : (L.terr[ci] === T_LONG ? T_LONG : 0), T = terrOf(L, tid);
+    var pows = [0.16, 0.26, 0.38, 0.5, 0.62, 0.74, 0.87, 1.0], rolls = [], pi, ai, k, cands = [], ang, ux, uy, R0 = G.snare ? [1.0] : pows, pw, rl, x, y, px, py, cell, fl, pen, pot, endx, endy, hx = L.hole.x, hy = L.hole.y;
+    var wx = 0, wy = 0, danger = [], o, j, dd, sc, steps, tt;
+    if (L.wd[ci] >= 0) { wx = Math.cos(L.wa[ci]) * L.wf[ci]; wy = Math.sin(L.wa[ci]) * L.wf[ci]; }
+    for (j = 0; j < G.obs.length; j++) { o = G.obs[j]; if (isAnimal(o) && !o.fly) danger.push(o); }
+    for (pi = 0; pi < R0.length; pi++) rolls.push(botRoll(T, (24 + (MAX_SPEED - 24) * Math.pow(R0[pi], 1.5)) * pf));
+    var angs = [], direct = Math.atan2(hy - b.y, hx - b.x);
+    for (ai = 0; ai < 72; ai++) angs.push(ai * Math.PI * 2 / 72);
+    angs.push(direct); angs.push(direct + 0.03); angs.push(direct - 0.03);
+    for (ai = 0; ai < angs.length; ai++) {
+      ang = angs[ai]; ux = Math.cos(ang); uy = Math.sin(ang);
+      for (pi = 0; pi < R0.length; pi++) {
+        rl = rolls[pi]; pen = 0; pot = false; endx = b.x; endy = b.y; steps = rl.S.length;
+        for (k = 1; k < steps; k += 1) {
+          x = b.x + ux * rl.S[k]; y = b.y + uy * rl.S[k]; px = b.x + ux * rl.S[k - 1]; py = b.y + uy * rl.S[k - 1];
+          cell = M.fl[clamp(Math.floor(y / CS), 0, M.gh - 1) * M.gw + clamp(Math.floor(x / CS), 0, M.gw - 1)];
+          if (cell === 1) { pen += 45; break; }
+          if (cell === 2) { pen += 500; endx = x; endy = y; break; }
+          if (cell === 3 && (k & 7) === 0) pen += 6;
+          endx = x; endy = y;
+          dd = ptSeg(hx, hy, px, py, x, y);
+          if (dd < HOLE_R * 0.85 && rl.V[k] < SINK_SPEED * 0.95) { pot = true; break; }
+        }
+        if (pot) { cands.push({ a: ang, p: R0[pi], sc: -10000 + R0[pi] * 100, pot: 1 }); continue; }
+        tt = (k < steps ? k : steps - 1) / 120;
+        endx += 0.5 * wx * tt * tt * lv.wind; endy += 0.5 * wy * tt * tt * lv.wind;
+        for (j = 0; j < danger.length; j++) {
+          o = danger[j]; dd = ptSeg(o.x, o.y, b.x, b.y, endx, endy);
+          if (dd < o.r + R + 22) pen += (o.kind === 'croc' || o.kind === 'bear' || o.kind === 'spider') ? 160 : 45;
+        }
+        if (L.coins) for (j = 0; j < L.coins.length; j++) { o = L.coins[j]; if (!o.got && ptSeg(o.hx, o.hy, b.x, b.y, endx, endy) < 14) pen -= o.type === 'glow' ? 45 : 25; }
+        if (L.pk) for (j = 0; j < L.pk.length; j++) { o = L.pk[j]; if (ptSeg(o.x, o.y, b.x, b.y, endx, endy) < 16) pen -= 35; }
+        cell = botField(M, endx, endy); if (cell > 1e8) pen += 600;
+        cands.push({ a: ang, p: R0[pi], sc: Math.min(cell, 3000) + pen });
+      }
+    }
+    if (!cands.length) return null;
+    cands.sort(function (u, v) { return u.sc - v.sc; });
+    var pick = cands[0], pots = cands.filter(function (c) { return c.pot; });
+    if (pots.length) { pots.sort(function (u, v) { return u.p - v.p; }); pick = pots[0]; if (Math.random() < lv.slip * 0.6) pick = cands[Math.floor(Math.random() * Math.min(cands.length, lv.top))]; }
+    else if (Math.random() < lv.slip) pick = cands[Math.floor(Math.random() * Math.min(cands.length, lv.top))];
+    var A = pick.a + gauss() * lv.sa, P = clamp(pick.p * (1 + gauss() * lv.sp), 0.14, 1);
+    if (G.snare) P = 1;
+    return { ux: Math.cos(A), uy: Math.sin(A), pull: Math.max(18, P * MAX_DRAG) };
+  }
+  function ptSeg(px, py, ax, ay, bx, by) {
+    var dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, u = l2 > 0 ? clamp(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1) : 0;
+    return Math.hypot(px - (ax + dx * u), py - (ay + dy * u));
+  }
+  function botPlace() {
+    var T = G.L.tee, cx = T.x + T.w / 2, cy = T.y + T.h / 2, a = Math.random() * 6.2832, r = Math.random() * T.r * 0.45, me2 = MP.me;
+    placeBall({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+    G.tee = { x: G.ball.x, y: G.ball.y }; G.safe = { x: G.ball.x, y: G.ball.y }; G.intro = null; G.state = 'aim';
+    if (MP.M && MP.M.placed) { MP.M.placed[me2] = true; MP.M.tee[me2] = [r1(G.ball.x), r1(G.ball.y)]; PL[me2].x = G.ball.x; PL[me2].y = G.ball.y; PL[me2].safe = { x: G.ball.x, y: G.ball.y }; MP.tIdle = 0; }
+    if (G.bot) { G.bot.t = 0; G.bot.think = botThink(); }
+  }
+  function botUpdate(dt) {
+    var B = G.bot, b = G.ball, k, pl;
+    if (!B || B.i !== MP.turn || MP.over) return;
+    if (G.state === 'place') { B.t += dt; if (B.t > 1.0 && !G.intro && !G.cine) botPlace(); return; }
+    if (G.state !== 'aim' || b.hidden || G.air || G.bird || G.cine || G.intro || G.stickBy) { if (!G.aim) B.t = 0; return; }
+    if (!G.aim) {
+      B.t += dt;
+      if (B.t >= B.think) {
+        B.plan = botPlan();
+        if (!B.plan) { B.t = 0; B.think = 0.8; return; }
+        B.aT = 0; G.aim = { ax: 0, ay: 0, cx: 0, cy: 0 };
+      }
+    } else if (B.plan) {
+      B.aT += dt; k = Math.min(1, B.aT / B.dur); k = k * k * (3 - 2 * k); pl = B.plan;
+      G.aim.cx = -pl.ux * pl.pull * k; G.aim.cy = -pl.uy * pl.pull * k;
+      if (B.aT >= B.dur + 0.3) { B.plan = null; B.t = 0; B.think = botThink(); releaseShot(); }
+    } else { G.aim = null; }
+  }
+  function startBotGame() {
+    mpLeave(); MP.host = true; MP.me = 0; MP.on = true; MP.status = ''; MP.conns = [];
+    G.lastTheme = null; G.idx = 0; G.points = 0; G.results = []; G.spaceQ = 0; MP.names = [MY_NAME];
+    seatPlayers(); hideOverlay(); sfx.ui(); mpHostLevel(0);
+  }
+
   /* ----- turn bar ----- */
   function mpAvailable() { return !!window.RTCPeerConnection; }
   function updateMpBar() {
     var bar = $('mpbar'), i, h = '', live, act, t, left, idl;
     if (!MP.on || !MP.started || !MP.M) { bar.hidden = true; return; }
     bar.hidden = false;
-    live = G.state !== 'between' && !MP.over; act = live && MP.turn === MP.me;
-    for (i = 0; i < MP.n; i++) h += '<div class="chip' + (live && MP.turn === i ? ' active' : '') + (MP.out[i] ? ' out' : '') + '"><i class="dot" style="background:' + BALLCOL[i][0] + '"></i>' + (i === MP.me ? 'You' : (MP.names[i] || 'P' + (i + 1))) + ' <b>' + MP.tot[i] + '</b></div>';
+    live = G.state !== 'between' && !MP.over; act = live && MP.turn === REAL();
+    for (i = 0; i < MP.n; i++) h += '<div class="chip' + (live && MP.turn === i ? ' active' : '') + (MP.out[i] ? ' out' : '') + '"><i class="dot" style="background:' + BALLCOL[i][0] + '"></i>' + (i === REAL() ? 'You' : (MP.names[i] || 'P' + (i + 1))) + ' <b>' + MP.tot[i] + '</b></div>';
     bar.innerHTML = h + '<div class="turn" id="turnTxt" aria-live="polite"></div>';
     t = MP.over || G.state === 'between' ? 'Hole over' : (act ? 'Your turn' : pname(MP.turn) + "'s turn");
     if (!MP.over && G.state === 'aim') {
@@ -3145,7 +3325,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function mpHint() {
     if (!(MP.started && MP.M)) return null;
     if (G.state === 'between' || MP.over) return '';
-    if (MP.turn !== MP.me) return pname(MP.turn) + "'s turn. Watch their shot.";
+    if (MP.turn !== REAL()) return pname(MP.turn) + "'s turn. Watch their shot.";
     if (G.state === 'place') return 'Tap inside the green circle to place your ball.';
     if (G.state !== 'aim') return '';
     return 'Your shot. Pull back and release.';
@@ -3360,6 +3540,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   }
   function activate(i) {
     var p = PL[i], M = MP.M, k, o, wasMine = (MP.turn === MP.me && MP.on);
+    if (MP.host) MP.me = isBot(i) ? i : 0;
     MP.turn = i; MP.snapT = 0; snapTarget = null; MP.tIdle = 0; MP.lastSec = -1;
     G.ball = { x: p.x, y: p.y, vx: 0, vy: 0, hidden: false }; G.snare = webBySeed(p.snare);
     G.ghost = pkW(i).g > 0; G.shotFlag = false; G.strokes = M.strokes[i]; G.bank = (M.bk && M.bk[i]) | 0; G.safe = p.safe || { x: p.x, y: p.y }; G.tee = (M.tee && M.tee[i]) ? { x: M.tee[i][0], y: M.tee[i][1] } : startPos(i); G.spAim = null;
@@ -3367,7 +3548,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     G.state = (M.placed && !M.placed[i] && M.strokes[i] === 0 && Math.hypot(p.x - G.L.tee.x - G.L.tee.w / 2, p.y - G.L.tee.y - G.L.tee.h / 2) <= G.L.tee.r + 2) ? 'place' : 'aim';
     for (k = 0; k < G.obs.length; k++) { o = G.obs[k]; if (isAnimal(o)) { if (wasMine || o.tx === undefined) { o.tx = o.x; o.ty = o.y; } else { o.x = o.tx; o.y = o.ty; } o.hd = o.face; } if (o.fly && o.fly.cap) o.fly = null; o.twT = null; if (!isFinite(o.x) || !isFinite(o.y)) { o.x = o.tx || G.tee.x; o.y = o.ty || G.tee.y; } }
     updateHUD();
-    if (i === MP.me) toastRaw('Your shot!', 1.2);
+    if (i === REAL()) toastRaw('Your shot!', 1.2);
+    if (MP.host && isBot(i)) botStart(i); else G.bot = null;
   }
   /* who can still shoot this hole: not out, not holed, shots left, and (once someone has potted) a match shot left */
   function canPlay(M, i, lim) { return !MP.out[i] && !M.holed[i] && M.strokes[i] < lim; }
@@ -3426,7 +3608,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     MP.out[i] = true;
     for (k = 0; k < MP.n; k++) if (!MP.out[k]) { alive++; last = k; }
     if (alive < 2) { mpForfeitEnd(last); return; }
-    toastRaw((i === MP.me ? 'You were dropped for not playing' : pname(i) + ' left the game') + '.', 2.6);
+    toastRaw((i === REAL() ? 'You were dropped for not playing' : pname(i) + ' left the game') + '.', 2.6);
     if (MP.turn === i && !MP.over && G.state !== 'between' && G.state !== 'over') {
       nx = nextPlayer(M, i, G.L.limit);
       if (nx < 0) mpRoundEnd(); else { M.turn = nx; activate(nx); }
@@ -3434,7 +3616,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     updateMpBar();
   }
   function mpForfeitEnd(winner) {
-    var won = winner === MP.me;
+    var won = winner === REAL();
     G.state = 'over'; MP.over = true; G.ball.hidden = true; updateMpBar();
     setOverlay('<div class="card"><h3>' + (won ? 'You win!' : pname(winner) + ' wins') + '</h3><p>' + (won ? 'Everyone else left or stopped playing, so the game goes to you.' : 'The other players left or stopped playing.') + '</p><div class="actions">' +
       (MP.host ? '<button class="btn" type="button" data-act="mpagain">Play again</button>' : '<p>Waiting for the host…</p>') + '<button class="btn secondary" type="button" data-act="menu">Leave game</button></div></div>');
@@ -3464,7 +3646,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function mpLine(M) {
     var i, m = [], s;
     if (M.first < 0) return 'Nobody potted it. No points this hole.';
-    s = M.first === MP.me ? 'You potted first: +2.' : pname(M.first) + ' potted first: +2 for them.';
+    s = M.first === REAL() ? 'You potted first: +2.' : pname(M.first) + ' potted first: +2 for them.';
     for (i = 0; i < MP.n; i++) if (i !== M.first && M.holed[i]) m.push(pname(i));
     return s + (m.length ? ' Also potted for +1: ' + m.join(', ') + '.' : ' Nobody else potted it.');
   }
@@ -3475,14 +3657,14 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var sg = 0, sw = 0, ct = coinTotals(G.L), cl;
     for (var q = 0; q < MP.n; q++) { sg += (M.cg || [])[q] | 0; sw += (M.cw || [])[q] | 0; }
     cl = coinLine(sg, ct.tg, sw, ct.tw);
-    setOverlay('<div class="card"><span class="eyebrow">' + G.L.name + '</span><h3>' + (M.first < 0 ? 'No points' : (M.first === MP.me ? 'You potted first' : pname(M.first) + ' potted first')) + '</h3><p>' + mpLine(M) + (cl ? '<br>' + cl : '') + (spx ? '<br><b>' + spx + '</b>' : '') + '</p><div class="big" style="font-size:' + (MP.n > 2 ? 18 : 30) + 'px">' + mpScoreLine() + '</div><div class="actions">' + btn + '</div></div>');
+    setOverlay('<div class="card"><span class="eyebrow">' + G.L.name + '</span><h3>' + (M.first < 0 ? 'No points' : (M.first === REAL() ? 'You potted first' : pname(M.first) + ' potted first')) + '</h3><p>' + mpLine(M) + (cl ? '<br>' + cl : '') + (spx ? '<br><b>' + spx + '</b>' : '') + '</p><div class="big" style="font-size:' + (MP.n > 2 ? 18 : 30) + 'px">' + mpScoreLine() + '</div><div class="actions">' + btn + '</div></div>');
   }
   function showMpFinal() {
     var i, best = -1, nb = 0, win = 0, head, rows, th = '';
     for (i = 0; i < MP.n; i++) if (MP.tot[i] > best) { best = MP.tot[i]; win = i; }
     for (i = 0; i < MP.n; i++) if (MP.tot[i] === best) nb++;
-    head = nb > 1 ? 'It is a tie' : (win === MP.me ? 'You win!' : pname(win) + ' wins');
-    for (i = 0; i < MP.n; i++) th += '<th class="n">' + (i === MP.me ? 'You' : (MP.names[i] || 'P' + (i + 1))) + '</th>';
+    head = nb > 1 ? 'It is a tie' : (win === REAL() ? 'You win!' : pname(win) + ' wins');
+    for (i = 0; i < MP.n; i++) th += '<th class="n">' + (i === REAL() ? 'You' : (MP.names[i] || 'P' + (i + 1))) + '</th>';
     rows = MP.rows.map(function (r, k) { var c = '', j; for (j = 0; j < MP.n; j++) c += '<td class="n">' + (r.rp[j] | 0) + '</td>'; return '<tr><td class="name">' + (k + 1) + '. ' + r.name + '</td>' + c + '</tr>'; }).join('');
     G.state = 'over'; MP.over = true;
     setOverlay('<div class="card"><h3>' + head + '</h3><div class="big" style="font-size:' + (MP.n > 2 ? 18 : 30) + 'px">' + mpScoreLine() + '</div><table class="score"><thead><tr><th>Hole</th>' + th + '</tr></thead><tbody>' + rows + '</tbody></table>' + mpCoinSum() + '<div class="actions">' +
@@ -3508,9 +3690,16 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var keep = [];
     MP.conns.forEach(function (c) { if (c.joined) keep.push(c); else { try { if (c.dc) { c.dc.onclose = null; c.dc.close(); } if (c.pc) { c.pc.onconnectionstatechange = null; c.pc.close(); } } catch (e) {} } });
     keep.forEach(function (c, i) { c.k = i; c.me = i + 1; });
-    MP.conns = keep; MP.n = 1 + keep.length;
+    MP.conns = keep; MP.bots = [];
+    var nb = Math.max(0, Math.min(BOT.n, 3 - keep.length)), bk;
+    MP.n = 1 + keep.length + nb;
+    for (bk = 0; bk < nb; bk++) { MP.bots[1 + keep.length + bk] = { lvl: BOT.lvl }; MP.names[1 + keep.length + bk] = botName(bk); }
   }
-  function sendRoster() { MP.names[0] = MY_NAME; mpSend({ t: 'roster', n: 1 + joinedCount(), nm: MP.names.slice(0, 4) }); }
+  function sendRoster() {
+    var nm, bk, nj = joinedCount(); MP.names[0] = MY_NAME; nm = MP.names.slice(0, 4);
+    for (bk = 0; bk < botSeats(); bk++) nm[1 + nj + bk] = botName(bk);
+    mpSend({ t: 'roster', n: 1 + nj + botSeats(), nm: nm });
+  }
 
   /* ----- incoming ----- */
   var RELAY = { s: 1, x: 1, m: 1, hz: 1, brk: 1, w: 1, bird: 1, turn: 1, forfeit: 1 };
@@ -3790,7 +3979,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var list = MP.conns.slice(), up = MP.up, i;
     if (up) list.push(up);
     list.forEach(function (c) { clearTimeout(c.goneT); clearTimeout(c.acceptT); try { if (c.dc) { c.dc.onclose = null; c.dc.close(); } } catch (e) {} try { if (c.pc) { c.pc.onconnectionstatechange = null; c.pc.close(); } } catch (e) {} });
-    MP.conns = []; MP.names = []; MP.up = null; MP.pc = null; MP.dc = null; MP.on = false; MP.started = false; MP.joined = false; MP.host = false; MP.M = null; MP.over = false; MP.status = ''; MP.invite = ''; MP.reply = ''; MP.prefill = ''; MP.out = []; snapTarget = null;
+    MP.conns = []; MP.names = []; MP.bots = []; G.bot = null; MP.up = null; MP.pc = null; MP.dc = null; MP.on = false; MP.started = false; MP.joined = false; MP.host = false; MP.M = null; MP.over = false; MP.status = ''; MP.invite = ''; MP.reply = ''; MP.prefill = ''; MP.out = []; snapTarget = null;
     var bar = $('mpbar'); if (bar) bar.hidden = true;
   }
   function mpPeerLeft() {
@@ -3814,10 +4003,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     });
     setOverlay('<div class="card"><span class="eyebrow">Online game · up to 4 players</span><h3>' + (n ? (n + 1) + ' players in' : 'Invite friends') + '</h3>' +
       '<p>Send each friend their own invite link. They open it and send you back a reply code. ' + G.rounds + ' holes: first to pot scores 2. Everyone else keeps playing until they pot for 1 or run out of shots.</p>' + h +
-      '<div class="actions">' + (n ? '<button class="btn" type="button" data-act="mpstart">Start game</button>' : '') + (MP.conns.length < 3 ? '<button class="btn secondary" type="button" data-act="mpaddslot">Add another player</button>' : '') + '<button class="btn secondary" type="button" data-act="menu">Cancel</button></div></div>');
+      '<div class="actions">' + ((n || botSeats()) ? '<button class="btn" type="button" data-act="mpstart">Start game</button>' : '') + (MP.conns.length < 3 ? '<button class="btn secondary" type="button" data-act="mpaddslot">Add another player</button>' : '') + '<button class="btn secondary" type="button" data-act="menu">Cancel</button></div></div>');
   }
   function showWaitCard() {
-    setOverlay('<div class="card"><span class="eyebrow">Online game</span><h3>You are in</h3><p>Connected as ' + nameOf(MP.me) + '. ' + MP.n + ' players so far. Waiting for the host to start a ' + G.rounds + ' hole game…</p><div class="actions"><button class="btn secondary" type="button" data-act="menu">Leave</button></div></div>');
+    setOverlay('<div class="card"><span class="eyebrow">Online game</span><h3>You are in</h3><p>Connected as ' + nameOf(REAL()) + '. ' + MP.n + ' players so far. Waiting for the host to start a ' + G.rounds + ' hole game…</p><div class="actions"><button class="btn secondary" type="button" data-act="menu">Leave</button></div></div>');
   }
   function showJoinCard() {
     setOverlay('<div class="card"><span class="eyebrow">Online game</span><h3>Join a game</h3><p>Paste the invite code your friend sent (or open their invite link).</p>' +
@@ -3851,7 +4040,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     } else if (act === 'mpcopycode') { c = MP.conns[k]; if (c) copyText(c.invite, el);
     } else if (act === 'mpcopyreply') { copyText(MP.reply, el);
     } else if (act === 'mpstart' || act === 'mpagain') {
-      if (MP.host && joinedCount() > 0) { G.lastTheme = null; seatPlayers(); mpHostLevel(0); }
+      if (MP.host && joinedCount() + botSeats() > 0) { G.lastTheme = null; seatPlayers(); sendRoster(); mpHostLevel(0); }
     } else if (act === 'mpnext') {
       if (MP.host) mpHostLevel(G.idx + 1);
     } else if (act === 'mpfinal') {
@@ -5057,10 +5246,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   }
 
   function hzKills(L, hz, t, dt) {
-    var b = G.ball, i, j, lane, it, u, v, u0, n, k, su, sv, tp, d, a, V0, st, sp;
+    var b = G.ball, i, j, lane, it, u, v, u0, n, k, su, sv, tp, d, a, V0, st, sp, gh = ghostOn();
     /* lanes: vehicles, trains, carts, snakes */
     for (i = 0; i < hz.lanes.length; i++) {
       lane = hz.lanes[i];
+      if (gh) break;
       u = lane.horiz ? b.x - lane.x0 : b.y - lane.y0; v = lane.horiz ? b.y - lane.y0 : b.x - lane.x0;
       if (u < -80 || u > lane.len + 80 || v < -60 || v > lane.w + 60) continue;
       for (j = 0; j < lane.items.length; j++) {
@@ -5077,14 +5267,14 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       var T = hz.tide, wu = Math.floor((t + T.ph) / T.per), tu = tideU(t, T), se = tideSea(T, b.x, b.y), ex, ey;
       if (tu >= 4.2 && hz.tideW !== wu) { hz.tideW = wu; toast('A big wave is coming in!', 2); }
       if (tu >= 6 && hz.tideS !== wu) { hz.tideS = wu; if (sfx.splash) sfx.splash(); }
-      if (t >= (hz.tideCd || 0) && se.d < tideReach(t, T, se.q)) {
+      if (!gh && t >= (hz.tideCd || 0) && se.d < tideReach(t, T, se.q)) {
         hz.tideCd = t + 2.5;
         killBall('The wave swept your ball away!', 'wave');
         return;
       }
     }
     /* crabs */
-    if (hz.crabs.length && G.state !== 'reset' && !b.hidden && !G.air) {
+    if (hz.crabs.length && !gh && G.state !== 'reset' && !b.hidden && !G.air) {
       var cn = crabNear(hz, b, t, 34);
       if (cn) { crabGrab(hz, cn.i, cn.cs, t); killBall('A crab dragged your ball into the sand!', 'sand'); return; }
     }
@@ -5093,13 +5283,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       st = geyserState(hz.vents[i], t);
       if (st.s === 1 && !hz.vents[i].hissed) { hz.vents[i].hissed = true; if (Math.hypot(b.x - hz.vents[i].x, b.y - hz.vents[i].y) < 420) sfx.hiss(); }
       if (st.s === 0) hz.vents[i].hissed = false;
-      if (st.s === 2 && Math.hypot(b.x - hz.vents[i].x, b.y - hz.vents[i].y) < 40) {
+      if (!gh && st.s === 2 && Math.hypot(b.x - hz.vents[i].x, b.y - hz.vents[i].y) < 40) {
         startAir('launch', b.x + (Math.random() - 0.5) * 40, b.y - 260, 1.1, { kill: 'A geyser blasted your ball out of the level!', fx: 'launch' }); sfx.boom(); return;
       }
     }
     /* tornado */
     tp = torNow(t);
-    if (tp && !G.ghost && G.time >= (G.hzCd || 0)) {
+    if (tp && !gh && G.time >= (G.hzCd || 0)) {
       d = Math.hypot(tp.x - b.x, tp.y - b.y);
       if (d < 230 * tp.s) {
         a = Math.atan2(tp.y - b.y, tp.x - b.x); sp = 40 + 330 * Math.pow(1 - d / (230 * tp.s), 1.3); u = Math.min(1, dt * 3.5);
@@ -5171,7 +5361,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var cx = (o.x + q.x) / 2, cy = (o.y + q.y) / 2, a, d = Math.hypot(b.x - cx, b.y - cy);
     o.fight = { t: 0, dur: 2.3 + Math.random() * 0.8, cx: cx, cy: cy, a: 0, off: 0, n: 0 }; q.fight = { t: 0, dur: o.fight.dur, cx: cx, cy: cy, a: 0, off: Math.PI, n: 0 };
     o.pause = 0; q.pause = 0; o.vx = o.vy = q.vx = q.vy = 0;
-    if (d < 170 && !(G.state === 'reset' || G.state === 'sink')) {
+    if (d < 170 && !(G.state === 'reset' || G.state === 'sink') && !(b === G.ball && ghostOn())) {
       a = Math.atan2(b.y - cy, b.x - cx); if (d < 1) a = Math.random() * 6.2832;
       b.vx = (b.vx || 0) + Math.cos(a) * 480; b.vy = (b.vy || 0) + Math.sin(a) * 480;
       if (b === G.ball && G.state === 'aim') G.state = 'roll';
@@ -5195,6 +5385,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (G.time < (o.boredUntil || 0)) return false;
     ok = !(b.hidden || G.air || G.aim || !(G.state === 'aim' || G.state === 'roll'));
     p = oppBall();
+    if (ghostOn()) ok = false;
     if (p && (!ok || Math.hypot(p.x - o.x, p.y - o.y) < Math.hypot(b.x - o.x, b.y - o.y))) { b = p; useOpp = true; ok = true; }
     if (!ok) return false;
     dx = b.x - o.x; dy = b.y - o.y; d = Math.hypot(dx, dy);
@@ -5667,7 +5858,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (pinch) return;
     ensureAudio();
     if (G.state === 'menu') return;
-    if (MP.on && !myTurn()) return;
+    if (MP.on && (!myTurn() || isBot(MP.turn))) return;
     if (G.mapView) { G.mapView = false; e.preventDefault(); return; }
     if (G.intro) {
       if (G.intro.t < 1.7) { G.intro.t = 1.7; e.preventDefault(); return; }
@@ -5777,6 +5968,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var i;
     if (!watching() && (G.state === 'aim' || G.state === 'place') && !G.aim && !G.ball.hidden && !G.bird) G.restT += dt; else G.restT = 0;
     mpTick(dt);
+    if (MP.host && MP.on && MP.started && isBot(MP.turn)) botUpdate(dt);
     if (MP.on && MP.started && G.time > (MP.pingT || 0)) { MP.pingT = G.time + 2; mpSend({ t: 'pg', c: performance.now() }); }
     oppStep(dt);
     if (MP.pendDone && !oppBusy()) { var pk = MP.pendDone; MP.pendDone = null; mpEndShot(pk === 'sink'); }
@@ -6017,7 +6209,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       w.zl = zlv; w.l = 2 * zlv; G.zapLv = zlv; G.zapWait = true; G.zapPend = !!(local && G.state === 'roll');
       pkToast(local, p, zlv > 1 ? zn + ' x' + zlv + '! ' + w.l + ' shots, ' + zlv + 'x the power and ' + zlv + 'x the reach.' : zsp ? 'Neutron star! Your next 2 shots are supercharged and blast anything nearby.' : 'Lightning! Your next 2 shots are overcharged and zap anything nearby.', zlv > 1 ? 'stacked ' + zn + ' x' + zlv + '!' : 'grabbed ' + zn + '!');
     }
-    else if (ty === 'ghost') { var glv = w.g > 0 ? Math.min(8, (w.gl || 1) * 2) : 1; w.gl = glv; w.g = 2 * glv; if (local && G.state === 'roll') G.ghost = true; pkToast(local, p, glv > 1 ? 'Ghost x' + glv + '! ' + w.g + ' shots ignore grass, wind, storms and tornados.' : 'Ghost! Your next 2 shots ignore grass, wind, storms and tornados.', 'turned into a ghost!'); }
+    else if (ty === 'ghost') { var glv = w.g > 0 ? Math.min(8, (w.gl || 1) * 2) : 1; w.gl = glv; w.g = 2 * glv; if (local && G.state === 'roll') G.ghost = true; pkToast(local, p, glv > 1 ? 'Ghost x' + glv + '! ' + w.g + ' shots ignore grass, wind, storms and tornados.' : 'Ghost! Your next 2 shots pass through animals and ignore every hazard.', 'turned into a ghost!'); }
     else if (ty === 'mow') { var mlv = w.m > 0 ? Math.min(8, (w.ml || 1) * 2) : 1; w.ml = mlv; w.m = 3 * mlv; if (local && G.state === 'roll') G.mow = true; pkToast(local, p, spc() ? (mlv > 1 ? 'Rocket x' + mlv + '! ' + w.m + ' shots' : 'Rocket! Your next 3 shots') + ' are rocket-powered and obliterate anything they hit.' : (mlv > 1 ? 'Lawnmower x' + mlv + '! ' + w.m + ' shots' : 'Lawnmower! Your next 3 shots') + ' mow through tall grass.', spc() ? 'strapped on a rocket!' : 'grabbed a lawnmower!'); }
     else if (ty === 'ufo') {
       pkToast(local, p, 'A UFO beams you up!', 'was beamed up by a UFO!'); sfx.ufo();
@@ -6208,7 +6400,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       o = an[i]; if (G.obs.indexOf(o) < 0) continue;
       best = null; bd = 1e9;
       for (j = 0; j < an.length; j++) { if (an[j] === o || G.obs.indexOf(an[j]) < 0) continue; d = Math.hypot(an[j].x - o.x, an[j].y - o.y); if (d < bd) { bd = d; best = { x: an[j].x, y: an[j].y, r: an[j].r, an: an[j] }; } }
-      if (!b.hidden && !G.air && (G.state === 'aim' || G.state === 'roll')) { d = Math.hypot(b.x - o.x, b.y - o.y); if (d < 200 && d < bd + 60) { bd = d; best = { x: b.x, y: b.y, r: R, ball: 1 }; } }
+      if (!b.hidden && !G.air && !ghostOn() && (G.state === 'aim' || G.state === 'roll')) { d = Math.hypot(b.x - o.x, b.y - o.y); if (d < 200 && d < bd + 60) { bd = d; best = { x: b.x, y: b.y, r: R, ball: 1 }; } }
       balls.forEach(function (p) { var dd = Math.hypot(p.x - o.x, p.y - o.y); if (dd < 200 && dd < bd + 60) { bd = dd; best = { x: p.x, y: p.y, r: R, opp: p }; } });
       if (!best) continue;
       if (bd < o.r + best.r) {
@@ -6336,6 +6528,25 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       ctx.restore();
     }
   }
+  function ghostTrail(b, t, on) {
+    var T = G.gtrail || (G.gtrail = []), i, p, q, a, f, LIFE = 2.4, n;
+    if (on) {
+      q = T[T.length - 1];
+      if (!q || Math.hypot(b.x - q.x, b.y - q.y) > 5 || t - q.t > 0.12) { T.push({ x: b.x, y: b.y, t: t, ph: Math.random() * 6.28 }); if (T.length > 160) T.shift(); }
+    }
+    while (T.length && t - T[0].t > LIFE) T.shift();
+    if (!T.length) return;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (i = 1; i < T.length; i++) {
+      p = T[i - 1]; q = T[i]; if (Math.hypot(q.x - p.x, q.y - p.y) > 60) continue;
+      a = t - q.t; f = 1 - a / LIFE; f = f * f;
+      var dx = Math.sin(q.ph + a * 2.6) * 7 * (1 - f), dy = -a * 9 + Math.cos(q.ph + a * 2) * 4 * (1 - f);
+      ctx.strokeStyle = 'rgba(215,226,255,' + (0.32 * f) + ')'; ctx.lineWidth = (R * 1.5) * (0.25 + 0.75 * f);
+      ctx.beginPath(); ctx.moveTo(p.x + dx * 0.8, p.y + dy * 0.8); ctx.lineTo(q.x + dx, q.y + dy); ctx.stroke();
+      if (i % 3 === 0) { ctx.fillStyle = 'rgba(240,246,255,' + (0.4 * f) + ')'; ctx.beginPath(); ctx.arc(q.x + dx * 1.6, q.y + dy * 1.8, 1.5 + 3 * (1 - f) * 0.6 + R * 0.25 * f, 0, 6.2832); ctx.fill(); }
+    }
+    ctx.restore();
+  }
   function rocketDraw(b, t, w) {
     var sp = Math.hypot(b.vx || 0, b.vy || 0), ang = sp > 20 ? Math.atan2(b.vy, b.vx) : -0.8, ml = 1 + 0.25 * Math.log(w.ml || 1) / Math.LN2, fl = 9 + Math.random() * 9 + Math.min(14, sp * 0.03);
     ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(ang); ctx.scale(ml, ml);
@@ -6361,7 +6572,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       a = A[i]; a.t += dt;
       if (a.t > a.life) { burst(a.x, a.y, '#7dff9a', 8, 70, 0.5); A.splice(i, 1); continue; }
       best = null; bd = 1e9;
-      if (!b.hidden && !G.air && (G.state === 'aim' || G.state === 'roll')) { d = Math.hypot(b.x - a.x, b.y - a.y); if (d < 300 && clearLine(a.x, a.y, b.x, b.y)) { bd = d; best = { x: b.x, y: b.y, ball: 1 }; } }
+      if (!b.hidden && !G.air && !ghostOn() && (G.state === 'aim' || G.state === 'roll')) { d = Math.hypot(b.x - a.x, b.y - a.y); if (d < 300 && clearLine(a.x, a.y, b.x, b.y)) { bd = d; best = { x: b.x, y: b.y, ball: 1 }; } }
       for (j = 0; j < balls.length; j++) { d = Math.hypot(balls[j].x - a.x, balls[j].y - a.y); if (d < 300 && d < bd && clearLine(a.x, a.y, balls[j].x, balls[j].y)) { bd = d; best = { x: balls[j].x, y: balls[j].y, opp: balls[j] }; } }
       for (j = 0; j < G.obs.length; j++) { o = G.obs[j]; if (!isAnimal(o) || o.fly) continue; d = Math.hypot(o.x - a.x, o.y - a.y); if (d < 260 && d < bd && clearLine(a.x, a.y, o.x, o.y)) { bd = d; best = { x: o.x, y: o.y, an: o }; } }
       if (best) {
@@ -6495,6 +6706,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
         }
         ctx.restore();
       }
+      ghostTrail(b, t, !b.hidden && (G.ghost || w.g > 0));
       if (G.ghost || w.g > 0) { for (i = 0; i < 4; i++) { ctx.fillStyle = 'rgba(225,232,255,' + (0.18 + 0.1 * Math.sin(t * 3 + i)) + ')'; ctx.beginPath(); ctx.arc(b.x + Math.sin(t * 2 + i * 1.7) * 6, b.y + Math.cos(t * 2.4 + i * 1.3) * 5 - 2, R + 2 + i, 0, 6.2832); ctx.fill(); } }
       if ((G.mow || w.m > 0) && spc()) rocketDraw(b, t, w);
       else if (G.mow || w.m > 0) { ctx.save(); ctx.translate(b.x + 9, b.y + 10); ctx.fillStyle = '#d6402a'; ctx.strokeStyle = '#5a1408'; ctx.lineWidth = 1; ctx.fillRect(-6, -3, 12, 6); ctx.strokeRect(-6, -3, 12, 6); ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(-4, 4, 2, 0, 6.2832); ctx.arc(4, 4, 2, 0, 6.2832); ctx.fill(); ctx.restore(); }
@@ -6554,7 +6766,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     ['<i class="sw water"></i>', 'Water', 'That shot is wasted. The ball returns to where you last hit from. Storms leave temporary puddles that dry up quickly.'],
     ['<i class="sw pit"></i>', 'Pits', 'Sinkholes and burrows. You fall in and restart from the tee box.'],
     ['<i class="sw nest"></i>', 'Bird nest', 'A bird swoops in and grabs your ball. It usually drops it somewhere else, but sometimes flies off with it and you restart the hole (shots kept).'],
-    ['<i class="sw wind"></i>', 'Wind', 'Streaks show which way it blows. It pushes a rolling ball, and it slowly drifts to a new direction and strength as time passes. Coins get blown about too.'],
+    ['<i class="sw wind"></i>', 'Wind', 'Streaks show which way it blows. It pushes a rolling ball, and it steadily drifts to a new direction and strength as time passes. Coins get blown about too.'],
     ['<i class="sw rock"></i>', 'Rocks, stumps, logs, trees', 'Solid obstacles of every size. Bounce off them.'],
     ['<span class="ic">⚙️</span>', 'Spinning fans', 'Sweep the ball away. Fans vary in size and speed.'],
     ['<span class="ic">📦</span>', 'Crates', 'Break open when hit hard enough.'],
@@ -6588,7 +6800,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   ];
   var GUIDE_PICKUPS = [
     ['⚡', 'Lightning', 'Sparking yellow diamond. Your next 2 shots are overcharged (extra power) and zap any animal or waiting ball that comes close.'],
-    ['👻', 'Ghost', 'Misty smoke ball. For 2 shots you ignore long grass, wind, tornados and lightning storms.'],
+    ['👻', 'Ghost', 'Misty smoke ball with a ghostly trail. For 2 shots the ball passes through animals, webs, fans, wind, long grass, pits, water, geysers, vehicles, crabs, waves, tornados and lightning. Walls, rocks and trees still block it.'],
     ['🛸', 'UFO', 'Glowing green gem with stars. A UFO beams you up and drops you near the hole. One use.'],
     ['💣', 'Nuke', 'A little bomb. A bomber drops a bomb on the hole and makes it 3 times bigger. Any ball right next to the blast is destroyed and sent back to its start; a ball a little further away is blown back. One use.'],
     ['🕳️', 'Black hole', 'A tiny black hole. The hole turns into one and swallows everything: creatures, crates, coins, even the ground and walls, which crumble and fall in. Rubble that hits your ball knocks it toward the hole. The next 3 to 5 holes take place in space: every hole is an open hatch, dodge the meteors. If anyone fails to pot the last hatch, another space hole is added, and everyone must pot the final UFO hole, which has a sign saying "Ride back home". One use.'],
@@ -6603,6 +6815,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   ];
   var GUIDE_RULES = [
     ['🎯', 'Solo scoring', '1 point for finishing a hole, plus 1 point for every shot you have remaining. Gold coins are worth 1 point and glowing coins 2 (both double in space).'],
+    ['🤖', 'Computer players', 'Add 1 to 3 computer players on the start screen (online games can fill empty seats too). They play by the online scoring. Rookie misjudges often, Club is solid, Pro is sharp, but nobody is perfect: every level makes human-sized mistakes in aim and power.'],
     ['👥', 'Online play', 'Up to 4 players, turn by turn. First to pot scores 2. Everyone else keeps playing until they pot for 1 point or run out of shots.'],
     ['⏱️', 'Turn timer', '30 seconds per turn. Two minutes of missed time drops you from the game.'],
     ['🖐️', 'Your turn is safe', 'If wind, an animal, a cat or a tornado moves your ball, you still take your shot afterwards.'],
@@ -6632,15 +6845,15 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     return guideRows(GUIDE_RULES);
   }
   function buildGuide(host) {
-    var tabs = [['terrain', 'Terrain'], ['biomes', 'Biomes'], ['animals', 'Animals'], ['hazards', 'Hazards'], ['pickups', 'Pickups'], ['rules', 'Rules']], cur = 'terrain';
+    var tabs = [['terrain', 'Terrain'], ['biomes', 'Biomes'], ['animals', 'Animals'], ['hazards', 'Hazards'], ['pickups', 'Pickups'], ['rules', 'Rules']], cur = null;
     host.innerHTML = '<div class="gtabs" role="tablist"></div><div class="gbody" tabindex="0"></div>';
     var tb = host.firstChild, body = host.lastChild;
     function show(t) {
-      cur = t; body.innerHTML = guideTab(t); body.scrollTop = 0;
+      cur = t; body.hidden = !t; body.innerHTML = t ? guideTab(t) : ''; body.scrollTop = 0;
       Array.prototype.forEach.call(tb.children, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-t') === t ? 'true' : 'false'); });
     }
-    tabs.forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.textContent = x[1]; b.setAttribute('data-t', x[0]); b.addEventListener('click', function () { show(x[0]); }); tb.appendChild(b); });
-    show(cur);
+    tabs.forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.textContent = x[1]; b.setAttribute('data-t', x[0]); b.addEventListener('click', function () { show(cur === x[0] ? null : x[0]); }); tb.appendChild(b); });
+    show(null);
   }
   (function () {
     buildGuide($('guideHost'));
@@ -6652,6 +6865,17 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     function close() { panel.hidden = true; }
     $('guideDone').addEventListener('click', close);
     panel.addEventListener('click', function (e) { if (e.target === panel) close(); });
+  })();
+  (function () {
+    var app = $('app'), tab = $('menuTab'), last = '';
+    function sync() {
+      var h = $('holeNo').textContent, p = $('points').textContent, pp = document.querySelectorAll('#pips .pip'), used = document.querySelectorAll('#pips .pip.used').length, tot = pp.length, k = '', i;
+      if (tot > 8) k = '<b>' + (tot - used) + ' / ' + tot + ' left</b>'; else for (i = 0; i < tot; i++) k += '<i class="' + (pp[i].classList.contains('used') ? 'u' : '') + '"></i>';
+      var key = h + '|' + p + '|' + k; if (key === last) return; last = key;
+      $('mtH').textContent = 'Hole ' + h; $('mtP').innerHTML = k; $('mtS').textContent = p + ' pts';
+    }
+    tab.addEventListener('click', function () { var o = !app.classList.contains('menu-open'); app.classList.toggle('menu-open', o); tab.setAttribute('aria-expanded', o ? 'true' : 'false'); resize(); });
+    sync(); setInterval(sync, 400);
   })();
   $('verSide').textContent = VERSION;
   resize();
