@@ -2159,7 +2159,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
 
   /* ---------- overlays ---------- */
-  var VERSION = 'Version 105';
+  var VERSION = 'Version 107';
   function setOverlay(html) {
     overlay.innerHTML = html + '<div class="ver corner">' + VERSION + '</div>';
     overlay.hidden = false;
@@ -3183,10 +3183,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function saveBot() { try { localStorage.setItem('sg_bots', JSON.stringify(BOT)); } catch (e) {} }
   var BOT_NAMES = [['Mulligan', 'Divot', 'Fluff'], ['Birdie', 'Bogey', 'Fairway'], ['Eagle', 'Albatross', 'Ace']];
   var BOT_LV = [
-    { sa: 0.13, sp: 0.13, slip: 0.30, top: 8, wind: 0, th: [1.3, 2.4] },
-    { sa: 0.065, sp: 0.07, slip: 0.12, top: 4, wind: 0.5, th: [1.0, 1.9] },
-    { sa: 0.032, sp: 0.035, slip: 0.04, top: 2, wind: 1, th: [0.8, 1.5] }
+    { na: 28, pw: [0.2, 0.4, 0.6, 0.8, 1.0], timed: false, wait: 0, K: 3, rob: 0, S: 0, sa: 0.10, sp: 0.12, slip: 0.25, top: 6, bonus: 0, th: [1.3, 2.4] },
+    { na: 48, pw: [0.14, 0.24, 0.36, 0.48, 0.6, 0.74, 0.88, 1.0], timed: true, wait: 0, K: 5, rob: 3, S: 3, sa: 0.045, sp: 0.05, slip: 0.08, top: 3, bonus: 0.6, th: [1.0, 1.9] },
+    { na: 72, pw: [0.12, 0.18, 0.26, 0.34, 0.43, 0.52, 0.62, 0.72, 0.84, 1.0], timed: true, wait: 8.4, K: 8, rob: 6, S: 6, sa: 0.02, sp: 0.025, slip: 0.02, top: 2, bonus: 1, th: [0.8, 1.5] }
   ];
+  var BOT_AIM = 1.1;
   function isBot(i) { return !!(MP.bots && MP.bots[i]); }
   function REAL() { return MP.host ? 0 : MP.me; }
   function botSeats() { return Math.max(0, Math.min(BOT.n, 3 - joinedCount())); }
@@ -3233,58 +3234,217 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     }
     return best;
   }
-  function botRoll(T, v0) {
-    var v = v0, s0 = 0, S = [0], V = [v0], h = 1 / 120;
-    while (v > STOP && S.length < 1500) { v = v * Math.exp(-T.drag * h) - T.fr * h; if (v <= 0) break; s0 += v * h; S.push(s0); V.push(v); }
-    return { S: S, V: V };
-  }
-  /* picks a shot the way a decent player would: judge every angle and power, favour the one that ends nearest the hole by a safe route, then add human error */
-  function botPlan() {
-    var L = G.L, b = G.ball, lv = BOT_LV[BOT.lvl], M = botMap(L), pf = isPoisoned() ? 0.5 : 1, ci = cellOf(L, b.x, b.y), tid = L.terr[ci] === T_MUD ? T_MUD : (L.terr[ci] === T_LONG ? T_LONG : 0), T = terrOf(L, tid);
-    var pows = [0.16, 0.26, 0.38, 0.5, 0.62, 0.74, 0.87, 1.0], rolls = [], pi, ai, k, cands = [], ang, ux, uy, R0 = G.snare ? [1.0] : pows, pw, rl, x, y, px, py, cell, fl, pen, pot, endx, endy, hx = L.hole.x, hy = L.hole.y;
-    var wx = 0, wy = 0, danger = [], o, j, dd, sc, steps, tt;
-    if (L.wd[ci] >= 0) { wx = Math.cos(L.wa[ci]) * L.wf[ci]; wy = Math.sin(L.wa[ci]) * L.wf[ci]; }
-    for (j = 0; j < G.obs.length; j++) { o = G.obs[j]; if (isAnimal(o) && !o.fly) danger.push(o); }
-    for (pi = 0; pi < R0.length; pi++) rolls.push(botRoll(T, (24 + (MAX_SPEED - 24) * Math.pow(R0[pi], 1.5)) * pf));
-    var angs = [], direct = Math.atan2(hy - b.y, hx - b.x);
-    for (ai = 0; ai < 72; ai++) angs.push(ai * Math.PI * 2 / 72);
-    angs.push(direct); angs.push(direct + 0.03); angs.push(direct - 0.03);
-    for (ai = 0; ai < angs.length; ai++) {
-      ang = angs[ai]; ux = Math.cos(ang); uy = Math.sin(ang);
-      for (pi = 0; pi < R0.length; pi++) {
-        rl = rolls[pi]; pen = 0; pot = false; endx = b.x; endy = b.y; steps = rl.S.length;
-        for (k = 1; k < steps; k += 1) {
-          x = b.x + ux * rl.S[k]; y = b.y + uy * rl.S[k]; px = b.x + ux * rl.S[k - 1]; py = b.y + uy * rl.S[k - 1];
-          cell = M.fl[clamp(Math.floor(y / CS), 0, M.gh - 1) * M.gw + clamp(Math.floor(x / CS), 0, M.gw - 1)];
-          if (cell === 1) { pen += 45; break; }
-          if (cell === 2) { pen += 500; endx = x; endy = y; break; }
-          if (cell === 3 && (k & 7) === 0) pen += 6;
-          endx = x; endy = y;
-          dd = ptSeg(hx, hy, px, py, x, y);
-          if (dd < HOLE_R * 0.85 && rl.V[k] < SINK_SPEED * 0.95) { pot = true; break; }
-        }
-        if (pot) { cands.push({ a: ang, p: R0[pi], sc: -10000 + R0[pi] * 100, pot: 1 }); continue; }
-        tt = (k < steps ? k : steps - 1) / 120;
-        endx += 0.5 * wx * tt * tt * lv.wind; endy += 0.5 * wy * tt * tt * lv.wind;
-        for (j = 0; j < danger.length; j++) {
-          o = danger[j]; dd = ptSeg(o.x, o.y, b.x, b.y, endx, endy);
-          if (dd < o.r + R + 22) pen += (o.kind === 'croc' || o.kind === 'bear' || o.kind === 'spider') ? 160 : 45;
-        }
-        if (L.coins) for (j = 0; j < L.coins.length; j++) { o = L.coins[j]; if (!o.got && ptSeg(o.hx, o.hy, b.x, b.y, endx, endy) < 14) pen -= o.type === 'glow' ? 45 : 25; }
-        if (L.pk) for (j = 0; j < L.pk.length; j++) { o = L.pk[j]; if (ptSeg(o.x, o.y, b.x, b.y, endx, endy) < 16) pen -= 35; }
-        cell = botField(M, endx, endy); if (cell > 1e8) pen += 600;
-        cands.push({ a: ang, p: R0[pi], sc: Math.min(cell, 3000) + pen });
-      }
+
+  var BOT_FATAL = { water: 1, pit: 1, nest: 1, launch: 1, wave: 1, squash: 1, eaten: 1, tornado: 1, crab: 1, meteor: 1 };
+  /* what the computer can see right now: obstacles, coins, pickups, opponents. Animals are treated as still, with a safety margin. */
+  function botCtx() {
+    var L = G.L, o, i, c = { L: L, hz: L.hz, gh: ghostOn(), circ: [], segs: [], fans: [], webs: [], eat: [], crates: [], coins: [], picks: [], opp: [], zapR: 0, mow: false };
+    var pw = pkW(poisIdx());
+    c.mow = pw.m > 0; c.zapR = pw.l > 0 ? 56 * (pw.zl || 1) + R : (pw.m > 0 && spc() ? R * 2 + 6 : 0);
+    for (i = 0; i < G.obs.length; i++) {
+      o = G.obs[i]; if (o.fly) continue;
+      if (o.kind === 'fan') c.fans.push({ o: o, a0: o.ang0 !== undefined ? o.ang0 : o.ang - o.om * G.time });
+      else if (o.kind === 'log') c.segs.push(o);
+      else if (o.kind === 'crate') c.crates.push(o);
+      else if (o.kind === 'web') c.webs.push(o);
+      else if (o.kind === 'croc' || o.kind === 'bear' || o.kind === 'spider') c.eat.push(o);
+      else c.circ.push(o);
     }
-    if (!cands.length) return null;
-    cands.sort(function (u, v) { return u.sc - v.sc; });
-    var pick = cands[0], pots = cands.filter(function (c) { return c.pot; });
-    if (pots.length) { pots.sort(function (u, v) { return u.p - v.p; }); pick = pots[0]; if (Math.random() < lv.slip * 0.6) pick = cands[Math.floor(Math.random() * Math.min(cands.length, lv.top))]; }
-    else if (Math.random() < lv.slip) pick = cands[Math.floor(Math.random() * Math.min(cands.length, lv.top))];
-    var A = pick.a + gauss() * lv.sa, P = clamp(pick.p * (1 + gauss() * lv.sp), 0.14, 1);
-    if (G.snare) P = 1;
-    return { ux: Math.cos(A), uy: Math.sin(A), pull: Math.max(18, P * MAX_DRAG) };
+    for (i = 0; i < (L.coins || []).length; i++) if (!L.coins[i].got) c.coins.push(L.coins[i]);
+    c.picks = L.pk ? L.pk.slice() : [];
+    c.opp = c.zapR ? oppBalls().filter(function (q) { return !q.air; }) : [];
+    var hz = L.hz; c.timed = !!(hz && (hz.lanes.length || hz.tide || hz.vents.length || hz.tor || hz.crabs.length));
+    return c;
   }
+  /* the real ball physics, run ahead of time on a copy of the ball. Mirrors physics() and the hazard rules, using the game's own clock. */
+  function botSim(ctx, x, y, vx, vy, t0, frozen) {
+    var L = ctx.L, hz = ctx.hz, gh = ctx.gh, b = { x: x, y: y, vx: vx, vy: vy }, h = 1 / 120, t = t0, step, MAXS = 1680;
+    var r = { fate: null, em: 999, el: 0, x: x, y: y, cg: 0, cw: 0, pk: 0, cr: 0, opp: 0, hits: 0, jump: 0, poison: 0, storm: 0 };
+    var i, j, k, z, o, ci, tid, T, wx, wy, sp, ns, hit, v, q, ang, ca, sa, hxx, hyy, hd, spd, lane, it, u, w, st, tp, d, a, sc, cn, se, tT, settleT = 0, pinT = 0, pinX = x, pinY = y, pinned = false;
+    var mg = 6, gone = null, cgot = null, pgot = null, rcd = null, ogot = null, airUntil = 0, tOn = !frozen, tAdd = 0;
+    for (step = 0; step < MAXS; step++) {
+      if (tOn) t = t0 + tAdd + step * h;
+      ci = cellOf(L, b.x, b.y); tid = L.terr[ci];
+      if (!gh && puddleAt(L, b.x, b.y, 1)) { r.fate = 'water'; break; }
+      tid = puddleAt(L, b.x, b.y, 2) ? T_MUD : (tid === T_MUD ? 0 : tid);
+      if (gh) tid = 0; else if (ctx.mow && tid === T_LONG) tid = 0;
+      if (!gh) for (i = 0; i < L.zones.length; i++) { z = L.zones[i]; if (Math.abs(b.x - z.x - z.w / 2) < z.w && Math.abs(b.y - z.y - z.h / 2) < z.h && inEllipse(z, b.x, b.y, 0.82)) { r.fate = z.type === 'pit' || z.type === 'nest' ? z.type : 'water'; break; } }
+      if (r.fate) break;
+      wx = 0; wy = 0;
+      if (!gh && L.wd[ci] >= 0 && tid !== T_MUD) { a = L.wa[ci]; wx = Math.cos(a) * L.wf[ci]; wy = Math.sin(a) * L.wf[ci]; }
+      T = terrOf(L, tid); sp = Math.hypot(b.vx, b.vy);
+      if (sp > 0) { ns = sp * Math.exp(-T.drag * h) - T.fr * h; if (ns < 0) ns = 0; k = ns / sp; b.vx *= k; b.vy *= k; }
+      b.vx += wx * h; b.vy += wy * h; b.x += b.vx * h; b.y += b.vy * h;
+      hit = collideGrid(b); v = collideGrid(b); if (v > hit) hit = v;
+      if (hit > 80) r.hits++;
+      /* obstacles */
+      for (i = 0; i < ctx.circ.length; i++) {
+        o = ctx.circ[i]; if (gh && isAnimal(o)) continue;
+        if (Math.abs(b.x - o.x) > o.reach + R + 2 || Math.abs(b.y - o.y) > o.reach + R + 2) continue;
+        v = collideCircle(b, o.x, o.y, o.r, 0, 0); if (v > hit) hit = v;
+        if (v > 0 && o.kind === 'hedgehog' && Math.hypot(b.vx, b.vy) > 30) { r.fate = 'stuck'; }
+        if (v > 0 && o.kind === 'snake' && Math.hypot(b.vx, b.vy) > 45) { r.poison = 1; b.vx *= 0.4; b.vy *= 0.4; }
+      }
+      if (r.fate) break;
+      for (i = 0; i < ctx.segs.length; i++) { o = ctx.segs[i]; if (Math.abs(b.x - o.x) > o.reach + R + 2 || Math.abs(b.y - o.y) > o.reach + R + 2) continue; v = collideSegMoving(b, o.x1, o.y1, o.x2, o.y2, o.th, o.x, o.y, 0); if (v > hit) hit = v; }
+      for (i = 0; i < ctx.crates.length; i++) {
+        if (gone && gone[i]) continue; o = ctx.crates[i];
+        if (Math.abs(b.x - o.x) > o.reach + R + 2 || Math.abs(b.y - o.y) > o.reach + R + 2) continue;
+        v = collideCircle(b, o.x, o.y, o.r, 0, 0); if (v > hit) hit = v;
+        if (v > 0) { if (!gone) gone = []; gone[i] = true; r.cr++; b.vx *= 0.8; b.vy *= 0.8; }
+      }
+      if (!gh) {
+        for (i = 0; i < ctx.fans.length; i++) {
+          o = ctx.fans[i].o; if (Math.abs(b.x - o.x) > o.reach + R + 2 || Math.abs(b.y - o.y) > o.reach + R + 2) continue;
+          for (q = 0; q < 2; q++) { ang = ctx.fans[i].a0 + o.om * t + q * 1.5708; ca = Math.cos(ang) * o.arm; sa = Math.sin(ang) * o.arm; v = collideSegMoving(b, o.x - ca, o.y - sa, o.x + ca, o.y + sa, o.bw, o.x, o.y, o.om); if (v > hit) hit = v; }
+        }
+        for (i = 0; i < ctx.webs.length; i++) { o = ctx.webs[i]; if (Math.hypot(b.x - o.x, b.y - o.y) < o.r - 3) { r.fate = 'snared'; r.x = o.x; r.y = o.y; break; } }
+        if (r.fate) break;
+        for (i = 0; i < ctx.eat.length; i++) { o = ctx.eat[i]; d = Math.hypot(b.x - o.x, b.y - o.y) - o.r - R; if (d < r.em) r.em = d; if (d < 2 + 18) { r.fate = 'eaten'; break; } }
+        if (r.fate) break;
+      }
+      /* coins, pickups, opponents the zap or rocket would hit */
+      if ((step & 1) === 0) {
+        for (i = 0; i < ctx.coins.length; i++) {
+          if (cgot && cgot[i]) continue; o = ctx.coins[i]; q = coinPos(o, t);
+          if (Math.hypot(b.x - q.x, b.y - q.y) <= (o.type === 'glow' ? 24 : 18)) { if (!cgot) cgot = []; cgot[i] = true; if (o.type === 'glow') r.cw++; else r.cg++; }
+        }
+        for (i = 0; i < ctx.picks.length; i++) {
+          if (pgot && pgot[i]) continue; o = ctx.picks[i];
+          if (Math.hypot(b.x - o.x, b.y - o.y) < R + 10) { if (!pgot) pgot = []; pgot[i] = true; r.pk++; }
+        }
+        for (i = 0; i < ctx.opp.length; i++) {
+          if (ogot && ogot[i]) continue; o = ctx.opp[i];
+          if (Math.hypot(b.x - o.x, b.y - o.y) < ctx.zapR) { if (!ogot) ogot = []; ogot[i] = true; r.opp++; }
+        }
+      }
+      /* hole */
+      hxx = L.hole.x - b.x; hyy = L.hole.y - b.y; hd = Math.hypot(hxx, hyy); spd = Math.hypot(b.vx, b.vy);
+      if (hd < HOLE_R) { if (spd < SINK_SPEED || HOLE_R > 20) { r.fate = 'sink'; break; } }
+      else if (hd < HOLE_R + 7 && spd < 200 && hd > 0) { b.vx += hxx / hd * 520 * h; b.vy += hyy / hd * 520 * h; }
+      if (ctx.trace && (step % 6) === 0) ctx.trace.push([+t.toFixed(3), +b.x.toFixed(1), +b.y.toFixed(1)]);
+      /* time-based hazards */
+      if (!gh && hz && t >= airUntil) {
+        for (i = 0; i < hz.lanes.length; i++) {
+          lane = hz.lanes[i]; u = lane.horiz ? b.x - lane.x0 : b.y - lane.y0; w = lane.horiz ? b.y - lane.y0 : b.x - lane.x0; mg = 6 + 0.02 * Math.hypot(b.vx, b.vy);
+          if (u < -80 || u > lane.len + 80 || w < -60 || w > lane.w + 60) continue;
+          for (j = 0; j < lane.items.length; j++) { it = lane.items[j]; k = laneU0(lane, it, t); if (u > k - R * 0.8 - mg && u < k + it.len + R * 0.8 + mg && Math.abs(w - it.lat) < it.wid / 2 + R * 0.8 + mg) { r.fate = 'squash'; break; } }
+          if (r.fate) break;
+        }
+        if (r.fate) break;
+        if (hz.tide) { se = tideSea(hz.tide, b.x, b.y); if (se.d < tideReach(t, hz.tide, se.q) + 10) { r.fate = 'wave'; break; } }
+        if (hz.crabs.length && crabNear(hz, b, t, 36)) { r.fate = 'crab'; break; }
+        for (i = 0; i < hz.vents.length; i++) { st = geyserState(hz.vents[i], t); if (st.s === 2 && Math.hypot(b.x - hz.vents[i].x, b.y - hz.vents[i].y) < 46 + 0.02 * Math.hypot(b.vx, b.vy)) { r.fate = 'launch'; break; } }
+        if (r.fate) break;
+        if (hz.tor) {
+          tp = pathPos(hz.tor, t, true);
+          if (tp) {
+            d = Math.hypot(tp.x - b.x, tp.y - b.y);
+            if (d < 230 * tp.s) { a = Math.atan2(tp.y - b.y, tp.x - b.x); sp = 40 + 330 * Math.pow(1 - d / (230 * tp.s), 1.3); u = Math.min(1, h * 3.5); b.vx += (Math.cos(a) * sp + Math.cos(a + 1.57) * sp * 0.5 - b.vx) * u; b.vy += (Math.sin(a) * sp + Math.sin(a + 1.57) * sp * 0.5 - b.vy) * u; }
+            if (d < 58 * tp.s) { r.fate = 'tornado'; break; }
+          }
+        }
+        if (hz.storm && (step & 7) === 0) { sc = pathPos(hz.storm, t, false); if (sc && Math.hypot(b.x - sc.x, b.y - sc.y) < hz.storm.r * sc.s) r.storm++; }
+        if (L.met) for (i = 0; i < L.met.length; i++) { q = metPos(L.met[i], t); if (Math.hypot(b.x - q.x, b.y - q.y) < L.met[i].r + 9) { r.fate = 'meteor'; break; } }
+        if (r.fate) break;
+        sp = Math.hypot(b.vx, b.vy);
+        if (sp >= 40) for (i = 0; i < hz.ramps.length; i++) {
+          d = hz.ramps[i]; if (d.fly || (rcd && rcd[i] > t) || Math.hypot(b.x - d.x, b.y - d.y) > 30) continue;
+          var ex, ey, sp2;
+          if (d.lx !== undefined && d.lx !== null) { ex = d.lx; ey = d.ly; } else { sp2 = landSpot(b.x, b.y, d.ang, 170 + 130 * Math.min(1, sp / MAX_SPEED)); if (!sp2) continue; ex = sp2.x; ey = sp2.y; }
+          if (!rcd) rcd = []; rcd[i] = t + 2;
+          k = Math.max(0.6, Math.hypot(ex - b.x, ey - b.y) / 360);
+          b.x = ex; b.y = ey; b.vx = Math.cos(d.ang) * Math.min(sp, 260) * 0.4; b.vy = Math.sin(d.ang) * Math.min(sp, 260) * 0.4;
+          r.jump++; airUntil = t + k + 1.2; tAdd += k;
+          break;
+        }
+      }
+      /* settle */
+      spd = Math.hypot(b.vx, b.vy);
+      if (wx !== 0 || wy !== 0) { pinT += h; if (pinT >= 0.4) { pinned = Math.hypot(b.x - pinX, b.y - pinY) < 2.5; pinT = 0; pinX = b.x; pinY = b.y; } if (pinned && spd < STOP * 4) settleT += h; else settleT = 0; }
+      else { pinT = 0; pinX = b.x; pinY = b.y; pinned = false; if (spd < STOP) settleT += h; else settleT = 0; }
+      if (settleT >= 1) { r.fate = 'stop'; break; }
+    }
+    if (!r.fate) r.fate = 'stop';
+    if (r.fate !== 'snared') { r.x = b.x; r.y = b.y; }
+    r.t = t; r.el = step * h;
+    return r;
+  }
+  function botScore(ctx, r, lv, fS, scale) {
+    var M = ctx.M, k = lv.bonus * scale, sc, f;
+    if (r.fate === 'sink') sc = -6000;
+    else if (BOT_FATAL[r.fate]) sc = fS + 320;
+    else if (r.fate === 'snared') { f = botField(M, r.x, r.y); sc = (f > 1e8 ? fS : f) + 220; }
+    else {
+      f = botField(M, r.x, r.y); sc = f > 1e8 ? fS + 500 : f;
+      if (r.fate === 'stuck') sc += 50;
+      if (r.poison) sc += 120;
+      sc += (ctx.timed ? 6 : 3) * r.hits + (r.el >= 13.9 ? 120 : 0);
+      if (ctx.timed && r.el > 3.5) sc += 14 * (r.el - 3.5);
+      if (lv.bonus > 0 && r.em < 55) sc += (55 - r.em) * 1.5;
+      if (r.storm) sc += 25;
+      if (M.fl[clamp(Math.floor(r.y / CS), 0, M.gh - 1) * M.gw + clamp(Math.floor(r.x / CS), 0, M.gw - 1)] === 3) sc += 45;
+      if (f < 420 && clearLine(r.x, r.y, ctx.L.hole.x, ctx.L.hole.y)) sc -= 30 + (lv.bonus > 0 ? 25 : 0);
+    }
+    sc -= k * (r.cg * 28 + r.cw * 52 + r.pk * 80 + r.cr * 55 + r.opp * (70 + ctx.oppV));
+    if (r.jump && lv.bonus > 0) sc -= 10;
+    return sc;
+  }
+  function botShotSpeed(power, pf, pw) {
+    var sp = (24 + (MAX_SPEED - 24) * Math.pow(power, 1.5)) * pf;
+    if (pw.l > 0) { var zl2 = pw.zl || 1; sp = Math.min(sp * (1 + 0.4 * zl2) + 60 * zl2, MAX_SPEED * (1 + 0.5 * zl2)); }
+    if (pw.m > 0 && spc()) sp = Math.min(sp * 1.5 + 40, MAX_SPEED * 1.7);
+    return sp;
+  }
+  /* judge a lot of shots on the real physics, favour the one that scores best by a safe margin, wait out moving hazards, then add human error */
+  function botPlan() {
+    var L = G.L, b = G.ball, lv = BOT_LV[BOT.lvl], M = botMap(L), ctx = botCtx(), pf = isPoisoned() ? 0.5 : 1, pw = pkW(poisIdx()), me = this_bot_me();
+    var left = Math.max(1, L.limit - (G.strokes | 0)), scale = left <= 2 ? 0.3 : 1, i, j, k, a, p, v0, ux, uy, r, sc, cands = [], t0 = G.time + BOT_AIM + 0.02, direct = Math.atan2(L.hole.y - b.y, L.hole.x - b.x);
+    ctx.M = M; ctx.oppV = 0;
+    var fS = botField(M, b.x, b.y); if (fS > 1e8) fS = 3000;
+    var frozen = !lv.timed, pows = G.snare ? [1.0] : lv.pw, angs = [];
+    for (i = 0; i < lv.na; i++) angs.push(direct + i * Math.PI * 2 / lv.na);
+    function run(ang, power, delay) { var s0 = botShotSpeed(power, pf, pw); return botSim(ctx, b.x, b.y, Math.cos(ang) * s0, Math.sin(ang) * s0, t0 + delay, frozen); }
+    for (i = 0; i < angs.length; i++) for (j = 0; j < pows.length; j++) {
+      r = run(angs[i], pows[j], 0); sc = botScore(ctx, r, lv, fS, scale); cands.push({ a: angs[i], p: pows[j], d: 0, sc: sc, f: r.fate });
+    }
+    cands.sort(function (u, v) { return u.sc - v.sc; });
+    var top = cands.slice(0, lv.K), tops = top.slice();
+    /* wait for moving hazards (geysers, traffic, waves, crabs): try later firing times */
+    if (lv.wait > 0 && ctx.timed) {
+      top.forEach(function (c) {
+        var dl;
+        for (dl = 0.7; dl <= lv.wait; dl += 0.7) { var rr = run(c.a, c.p, dl); tops.push({ a: c.a, p: c.p, d: dl, sc: botScore(ctx, rr, lv, fS, scale) + dl * 3.5, f: rr.fate }); }
+      });
+      tops.sort(function (u, v) { return u.sc - v.sc; });
+    }
+    /* polish the best few with small changes in angle and power */
+    var best = tops.slice(0, Math.max(2, lv.rob || 2)), pol = [];
+    if (lv.bonus > 0) best.forEach(function (c) {
+      var da, pf2;
+      [-0.05, -0.025, 0.025, 0.05].forEach(function (da) { [0.93, 1, 1.07].forEach(function (pf2) {
+        var pp = clamp(c.p * pf2, 0.1, 1); if (G.snare) pp = 1;
+        var rr = run(c.a + da, pp, c.d); pol.push({ a: c.a + da, p: pp, d: c.d, sc: botScore(ctx, rr, lv, fS, scale) + c.d * 3.5, f: rr.fate });
+      }); });
+    });
+    var pool = tops.concat(pol); pool.sort(function (u, v) { return u.sc - v.sc; });
+    /* does it still work with human-sized error? */
+    var fin = pool.slice(0, Math.max(1, lv.rob || 1));
+    if (lv.S > 0) fin.forEach(function (c) {
+      var tot = 0, n, rr, aa, pp;
+      var fat = 0;
+      for (n = 0; n < lv.S; n++) { aa = c.a + gauss() * lv.sa; pp = clamp(c.p * (1 + gauss() * lv.sp), 0.1, 1); if (G.snare) pp = 1; rr = run(aa, pp, Math.max(0, c.d + gauss() * 0.04)); if (BOT_FATAL[rr.fate]) fat++; tot += botScore(ctx, rr, lv, fS, scale); }
+      c.rs = 0.3 * c.sc + 0.7 * (tot / lv.S + c.d * 3.5) + 500 * fat / lv.S;
+    }); else fin.forEach(function (c) { c.rs = c.sc; });
+    fin.sort(function (u, v) { return u.rs - v.rs; });
+    var pick = fin[0];
+    if (!pick) return null;
+    if (Math.random() < lv.slip) { var alt = cands.slice(0, Math.min(cands.length, lv.top + 1)); pick = alt[Math.floor(Math.random() * alt.length)]; }
+    var A = pick.a + gauss() * lv.sa, P = clamp(pick.p * (1 + gauss() * lv.sp), 0.12, 1);
+    if (G.snare) P = 1;
+    return { ux: Math.cos(A), uy: Math.sin(A), pull: Math.max(18, P * MAX_DRAG), delay: pick.d || 0, dbg: { sc: pick.sc, f: pick.f, p: pick.p } };
+  }
+  function this_bot_me() { return MP.me; }
   function ptSeg(px, py, ax, ay, bx, by) {
     var dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, u = l2 > 0 ? clamp(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1) : 0;
     return Math.hypot(px - (ax + dx * u), py - (ay + dy * u));
@@ -3300,12 +3460,16 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var B = G.bot, b = G.ball, k, pl;
     if (!B || B.i !== MP.turn || MP.over) return;
     if (G.state === 'place') { B.t += dt; if (B.t > 1.0 && !G.intro && !G.cine) botPlace(); return; }
-    if (G.state !== 'aim' || b.hidden || G.air || G.bird || G.cine || G.intro || G.stickBy) { if (!G.aim) B.t = 0; return; }
+    if (G.state !== 'aim' || b.hidden || G.air || G.bird || G.cine || G.intro || G.stickBy) { if (!G.aim) { B.t = 0; B.plan = null; } return; }
     if (!G.aim) {
       B.t += dt;
       if (B.t >= B.think) {
-        B.plan = botPlan();
-        if (!B.plan) { B.t = 0; B.think = 0.8; return; }
+        if (!B.plan) {
+          B.plan = botPlan();
+          if (!B.plan) { B.t = 0; B.think = 0.8; return; }
+          B.wait = B.plan.delay || 0;
+        }
+        if (B.wait > 0) { B.wait -= dt; return; }
         B.aT = 0; G.aim = { ax: 0, ay: 0, cx: 0, cy: 0 };
       }
     } else if (B.plan) {
@@ -3494,6 +3658,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
         sfx.hit(clamp(vn / MAX_SPEED * 1.6, 0.2, 0.85)); burst((p.x + b.x) / 2, (p.y + b.y) / 2, '#ffffff', 5, 50, 0.3);
       }
       ov = 2 * R - d; p.x += nx * ov * 0.5; p.y += ny * ov * 0.5; b.x -= nx * ov * 0.5; b.y -= ny * ov * 0.5;
+      /* a waiting ball wedged against a wall must never be shoved into it: push it back out and take the rest of the overlap from the shooter */
+      if (distToSolid(L, p.x, p.y, R + 1) < R - 0.3) {
+        settleBall(p); d = Math.hypot(p.x - b.x, p.y - b.y);
+        if (d < 2 * R && d > 0.01) { ov = 2 * R - d; b.x -= (p.x - b.x) / d * ov; b.y -= (p.y - b.y) / d * ov; settleBall(b); }
+      }
     }
     if (oppHazards(p, L, hz, G.time, dt)) return;
     if (oppObstacles(p)) return;
@@ -3528,6 +3697,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       }
       for (z = 0; z < L.zones.length; z++) { if (L.zones[z].type === 'pit' && Math.hypot(p.x - (L.zones[z].x + L.zones[z].w / 2), p.y - (L.zones[z].y + L.zones[z].h / 2)) < L.zones[z].w / 2) { oppHome(p, 'A ball fell down a pit and went back to its start.'); return; } }
     }
+    if (distToSolid(L, p.x, p.y, R + 1) < R - 0.3) settleBall(p);
     if (Math.hypot(p.vx, p.vy) > STOP) p.busyT = (p.busyT || 0) + dt; else p.busyT = 0;
   }
   var a2 = 0;
