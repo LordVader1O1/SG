@@ -160,6 +160,21 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   .course { flex: 1 1 auto; min-height: 0; width: 100%; max-width: none; aspect-ratio: auto; margin: 0; border-radius: 0; box-shadow: none; }
 }
 
+/* chat */
+.chat { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 6; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.chat[hidden] { display: none; }
+.chat-log { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; max-height: 38%; overflow-y: auto; scrollbar-width: none; }
+.chat-log::-webkit-scrollbar { display: none; }
+.chat-msg { max-width: min(90%, 380px); padding: 5px 10px; border-radius: 12px; background: rgba(12, 18, 14, 0.74); color: #fff; font-size: calc(13px * var(--ts, 1)); line-height: 1.3; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.chat-msg b { font-weight: 700; margin-right: 5px; }
+.chat.open .chat-log { pointer-events: auto; background: rgba(12, 18, 14, 0.4); border-radius: 12px; padding: 6px; }
+.chat-row { display: flex; gap: 6px; pointer-events: auto; align-items: center; }
+.chat-btn { position: relative; flex: none; min-width: 40px; height: 40px; border-radius: 20px; border: 0; background: rgba(12, 18, 14, 0.78); color: #fff; font-size: 18px; cursor: pointer; }
+.chat-btn i { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--accent); color: #fff; font: 700 11px/18px inherit; font-style: normal; text-align: center; padding: 0 4px; }
+.chat-in { flex: 1; min-width: 0; height: 40px; border-radius: 20px; border: 1px solid var(--line); padding: 0 14px; font: inherit; font-size: 16px; background: var(--surface); color: var(--ink); }
+.chat-send { flex: none; height: 40px; padding: 0 16px; border-radius: 20px; border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.chat:not(.open) .chat-in, .chat:not(.open) .chat-send { display: none; }
+
 /* settings panel */
 .setpanel { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(8, 24, 15, 0.55); }
 .setpanel[hidden] { display: none; }
@@ -2144,7 +2159,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
 
   /* ---------- overlays ---------- */
-  var VERSION = 'Version 104';
+  var VERSION = 'Version 105';
   function setOverlay(html) {
     overlay.innerHTML = html + '<div class="ver corner">' + VERSION + '</div>';
     overlay.hidden = false;
@@ -3302,7 +3317,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function startBotGame() {
     mpLeave(); MP.host = true; MP.me = 0; MP.on = true; MP.status = ''; MP.conns = [];
     G.lastTheme = null; G.idx = 0; G.points = 0; G.results = []; G.spaceQ = 0; MP.names = [MY_NAME];
-    seatPlayers(); hideOverlay(); sfx.ui(); mpHostLevel(0);
+    TURN_SECS = 0; seatPlayers(); hideOverlay(); sfx.ui(); mpHostLevel(0);
   }
 
   /* ----- turn bar ----- */
@@ -3315,7 +3330,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     for (i = 0; i < MP.n; i++) h += '<div class="chip' + (live && MP.turn === i ? ' active' : '') + (MP.out[i] ? ' out' : '') + '"><i class="dot" style="background:' + BALLCOL[i][0] + '"></i>' + (i === REAL() ? 'You' : (MP.names[i] || 'P' + (i + 1))) + ' <b>' + MP.tot[i] + '</b></div>';
     bar.innerHTML = h + '<div class="turn" id="turnTxt" aria-live="polite"></div>';
     t = MP.over || G.state === 'between' ? 'Hole over' : (act ? 'Your turn' : pname(MP.turn) + "'s turn");
-    if (!MP.over && G.state === 'aim') {
+    if (!MP.over && G.state === 'aim' && TURN_SECS) {
       left = Math.max(0, Math.ceil(TURN_SECS - (MP.tIdle || 0))); idl = (MP.M.idle || [])[MP.turn] || 0;
       t += ' · ' + left + 's';
       if (idl > 0) t += ' · forfeit in ' + fmtT(FORFEIT_SECS - idl - (MP.tIdle || 0));
@@ -3578,10 +3593,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     mpApplyTurn(M, res);
   }
   /* ----- turn timer: 30 s to shoot, then the turn passes; 2 minutes of missed time forfeits the game ----- */
-  var TURN_SECS = 30, FORFEIT_SECS = 120;
+  var TURN_SECS = 30, FORFEIT_SECS = 120, TS_PREF = 30;
+  try { var ts0 = localStorage.getItem('sg_ts'); if (ts0 !== null && [0, 30, 60, 120].indexOf(+ts0) >= 0) TS_PREF = +ts0; } catch (e) {}
   function fmtT(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
   function mpTick(dt) {
     if (!MP.on || !MP.started || !MP.M || MP.over || (G.state !== 'aim' && G.state !== 'place') || G.aim) return;
+    if (!TURN_SECS) { MP.tIdle = 0; return; }
     MP.tIdle = (MP.tIdle || 0) + dt;
     var sec = Math.ceil(TURN_SECS - MP.tIdle);
     if (sec !== MP.lastSec) { MP.lastSec = sec; updateMpBar(); }
@@ -3679,7 +3696,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     return '<div class="coinsum"><div><b>' + sg + ' / ' + tg + '</b><span>Gold coins</span></div><div><b>' + sw + ' / ' + tw + '</b><span>Glowing coins</span></div><div><b>' + (tg - sg + tw - sw) + '</b><span>Missed</span></div></div><table class="score"><thead><tr><th>Coins collected</th><th class="n">Gold</th><th class="n">Glowing</th></tr></thead><tbody>' + h + '</tbody></table>';
   }
   function mpHostLevel(i) {
-    var seed = (Math.random() * 4294967296) >>> 0, d = { t: 'lvl', i: i, n: MP.n, rounds: G.rounds, seed: seed, avoid: G.lastTheme, gt: G.time }, k;
+    var seed = (Math.random() * 4294967296) >>> 0, d = { t: 'lvl', i: i, n: MP.n, rounds: G.rounds, seed: seed, avoid: G.lastTheme, gt: G.time, ts: TURN_SECS }, k;
     var fbH = G.spaceQ > 0 ? 'space' : undefined, L = generateLevel(i, G.rounds, G.lastTheme, undefined, seed, fbH);
     d.sp = fbH ? G.spaceQ : 0; d.ck = courseSum(L);
     for (k = 0; k < MP.conns.length; k++) if (MP.conns[k].joined) { var dd = {}, q; for (q in d) dd[q] = d[q]; dd.you = MP.conns[k].me; connSend(MP.conns[k], dd); }
@@ -3702,17 +3719,19 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   }
 
   /* ----- incoming ----- */
-  var RELAY = { s: 1, x: 1, m: 1, hz: 1, brk: 1, w: 1, bird: 1, turn: 1, forfeit: 1 };
+  var RELAY = { chat: 1, s: 1, x: 1, m: 1, hz: 1, brk: 1, w: 1, bird: 1, turn: 1, forfeit: 1 };
   function onMsg(d, from) {
     if (!d || typeof d !== 'object') return;
     var t = d.t, M, i;
     if (MP.host && RELAY[t]) mpSend(d, from);
+    if (t === 'chat') { chatIn(d); return; }
     if (!MP.host && t === 'welcome') { MP.joined = true; if (typeof d.you === 'number') MP.me = clamp(d.you | 0, 1, 3); G.rounds = clamp(+d.rounds || 3, 1, 30); try { MP.dc.send(JSON.stringify({ t: 'nm', n: MY_NAME })); } catch (e) {} showWaitCard(); return; }
     if (MP.host && t === 'nm' && from > 0) { MP.names[from] = cleanName(d.n); sendRoster(); if (!MP.started) showHostCard(); return; }
     if (!MP.host && t === 'roster') { MP.n = clamp(d.n | 0, 2, 4); if (d.nm && d.nm.length) { MP.names = d.nm.slice(0, 4).map(function (x, k) { return k === MP.me ? '' : cleanName(x); }); } if (!MP.started && MP.joined) showWaitCard(); return; }
     if (t === 'lvl' && !MP.host) {
       if (typeof d.seed !== 'number' || typeof d.i !== 'number') return;
       if (typeof d.you === 'number') MP.me = clamp(d.you | 0, 1, 3);
+      if (typeof d.ts === 'number') TURN_SECS = [0, 30, 60, 120].indexOf(d.ts | 0) >= 0 ? d.ts | 0 : 30;
       mpApplyLevel({ sp: d.sp, i: clamp(d.i | 0, 0, 29), n: d.n, rounds: clamp(d.rounds | 0, 1, 30), seed: d.seed >>> 0, avoid: typeof d.avoid === 'string' ? d.avoid : null, ck: d.ck });
       if (typeof d.gt === 'number' && isFinite(d.gt)) G.time = d.gt;
     } else if (t === 'final' && !MP.host) { showMpFinal(); }
@@ -4002,6 +4021,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       h += '<div class="slot"><b>' + (MP.names[c.me] || 'Player ' + (c.me + 1)) + '</b>' + (c.status ? '<span class="st">' + c.status + '</span>' : '') + inner + '</div>';
     });
     setOverlay('<div class="card"><span class="eyebrow">Online game · up to 4 players</span><h3>' + (n ? (n + 1) + ' players in' : 'Invite friends') + '</h3>' +
+      '<div><span class="eyebrow" style="margin-bottom:6px">Turn timer</span><div class="seg" role="group" aria-label="Turn timer">' + [[30, '30s'], [60, '60s'], [120, '2 min'], [0, 'Off']].map(function (o) { return '<button type="button" data-act="mptsecs" data-n="' + o[0] + '" aria-pressed="' + (TS_PREF === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div>' +
       '<p>Send each friend their own invite link. They open it and send you back a reply code. ' + G.rounds + ' holes: first to pot scores 2. Everyone else keeps playing until they pot for 1 or run out of shots.</p>' + h +
       '<div class="actions">' + ((n || botSeats()) ? '<button class="btn" type="button" data-act="mpstart">Start game</button>' : '') + (MP.conns.length < 3 ? '<button class="btn secondary" type="button" data-act="mpaddslot">Add another player</button>' : '') + '<button class="btn secondary" type="button" data-act="menu">Cancel</button></div></div>');
   }
@@ -4035,12 +4055,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       var rc = ($('replyIn' + k) || {}).value || '';
       if (!/SG[012]\./.test(rc)) { if (c) c.status = 'Paste the reply code first.'; showHostCard(); return; }
       mpHostAccept(k, rc);
+    } else if (act === 'mptsecs') { saveBoxes(); TS_PREF = +el.getAttribute('data-n') || 0; try { localStorage.setItem('sg_ts', String(TS_PREF)); } catch (e) {} showHostCard();
     } else if (act === 'mpaddslot') { saveBoxes(); addSlot();
     } else if (act === 'mpcopylink') { c = MP.conns[k]; if (c) copyText(location.href.split('#')[0] + '#join=' + c.invite, el);
     } else if (act === 'mpcopycode') { c = MP.conns[k]; if (c) copyText(c.invite, el);
     } else if (act === 'mpcopyreply') { copyText(MP.reply, el);
     } else if (act === 'mpstart' || act === 'mpagain') {
-      if (MP.host && joinedCount() + botSeats() > 0) { G.lastTheme = null; seatPlayers(); sendRoster(); mpHostLevel(0); }
+      if (MP.host && joinedCount() + botSeats() > 0) { G.lastTheme = null; if (act === 'mpstart') TURN_SECS = TS_PREF; seatPlayers(); sendRoster(); mpHostLevel(0); }
     } else if (act === 'mpnext') {
       if (MP.host) mpHostLevel(G.idx + 1);
     } else if (act === 'mpfinal') {
@@ -6817,7 +6838,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     ['🎯', 'Solo scoring', '1 point for finishing a hole, plus 1 point for every shot you have remaining. Gold coins are worth 1 point and glowing coins 2 (both double in space).'],
     ['🤖', 'Computer players', 'Add 1 to 3 computer players on the start screen (online games can fill empty seats too). They play by the online scoring. Rookie misjudges often, Club is solid, Pro is sharp, but nobody is perfect: every level makes human-sized mistakes in aim and power.'],
     ['👥', 'Online play', 'Up to 4 players, turn by turn. First to pot scores 2. Everyone else keeps playing until they pot for 1 point or run out of shots.'],
-    ['⏱️', 'Turn timer', '30 seconds per turn. Two minutes of missed time drops you from the game.'],
+    ['⏱️', 'Turn timer', '30 seconds per turn by default (the host can pick 60 seconds, 2 minutes or no limit). With a limit, missing turns for two minutes in total drops you from the game.'],
     ['🖐️', 'Your turn is safe', 'If wind, an animal, a cat or a tornado moves your ball, you still take your shot afterwards.'],
     ['🪙', 'Rescue coin', 'If you reach your second-to-last shot without potting, a glowing coin appears far away. Catch it for another shot.'],
     ['🏳️', 'Placing the ball', 'On the first shot of a hole, tap inside the green start circle to place your ball.'],
@@ -6877,6 +6898,50 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     tab.addEventListener('click', function () { var o = !app.classList.contains('menu-open'); app.classList.toggle('menu-open', o); tab.setAttribute('aria-expanded', o ? 'true' : 'false'); resize(); });
     sync(); setInterval(sync, 400);
   })();
+  var CHAT = { open: false, msgs: [], unread: 0, last: 0 }, chatEl = document.createElement('div');
+  chatEl.className = 'chat'; chatEl.hidden = true;
+  chatEl.innerHTML = '<div class="chat-log" id="chatLog"></div><div class="chat-row"><button type="button" class="chat-btn" id="chatBtn" aria-label="Chat">\ud83d\udcac</button><input class="chat-in" id="chatIn" type="text" maxlength="140" autocomplete="off" placeholder="Message everyone…"><button type="button" class="chat-send" id="chatSend">Send</button></div>';
+  $('course').appendChild(chatEl);
+  function chatRender() {
+    var log = $('chatLog'), now = Date.now(), i, m, d, b, bt = $('chatBtn'), shown = 0, atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
+    log.textContent = '';
+    for (i = 0; i < CHAT.msgs.length; i++) {
+      m = CHAT.msgs[i]; if (!CHAT.open && now - m.t > 9000) continue;
+      d = document.createElement('div'); d.className = 'chat-msg'; if (!CHAT.open && now - m.t > 7500) d.style.opacity = '0.5';
+      b = document.createElement('b'); b.textContent = (m.i === REAL() ? 'You' : nameOf(m.i)) + ':'; b.style.color = BALLCOL[m.i] ? BALLCOL[m.i][0] : '#fff';
+      d.appendChild(b); d.appendChild(document.createTextNode(m.text)); log.appendChild(d); shown++;
+    }
+    if (CHAT.open || atEnd) log.scrollTop = log.scrollHeight;
+    log.style.display = shown ? '' : 'none';
+    bt.innerHTML = '\ud83d\udcac' + (CHAT.unread && !CHAT.open ? '<i>' + CHAT.unread + '</i>' : '');
+  }
+  function chatAdd(i, text, mine) {
+    CHAT.msgs.push({ i: i, text: text, t: Date.now() }); if (CHAT.msgs.length > 80) CHAT.msgs.shift();
+    if (!mine && !CHAT.open) CHAT.unread++;
+    if (!mine) sfx.ui();
+    chatRender();
+  }
+  function chatIn(d) {
+    var i = clamp(d.i | 0, 0, 3), text = String(d.m == null ? '' : d.m).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 140);
+    if (!text || i === REAL() || !chatEl || chatEl.hidden) return;
+    chatAdd(i, text, false);
+  }
+  function chatSend() {
+    var inp = $('chatIn'), v = inp.value.replace(/\s+/g, ' ').trim().slice(0, 140), now = Date.now();
+    if (!v || now - CHAT.last < 600) return;
+    CHAT.last = now; inp.value = '';
+    chatAdd(REAL(), v, true); mpSend({ t: 'chat', i: REAL(), m: v });
+  }
+  function chatOpen(o) { CHAT.open = o; chatEl.classList.toggle('open', o); if (o) { CHAT.unread = 0; setTimeout(function () { try { $('chatIn').focus(); } catch (e) {} }, 30); } else { try { $('chatIn').blur(); } catch (e) {} } chatRender(); }
+  $('chatBtn').addEventListener('click', function () { chatOpen(!CHAT.open); });
+  $('chatSend').addEventListener('click', function () { chatSend(); $('chatIn').focus(); });
+  $('chatIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); chatSend(); } else if (e.key === 'Escape') chatOpen(false); e.stopPropagation(); });
+  ['pointerdown', 'pointerup', 'touchstart'].forEach(function (ev) { chatEl.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+  setInterval(function () {
+    var vis = !!(MP.on && MP.started && (MP.host ? joinedCount() > 0 : true));
+    if (chatEl.hidden === vis) { chatEl.hidden = !vis; if (!vis) { CHAT.msgs = []; CHAT.unread = 0; if (CHAT.open) chatOpen(false); chatRender(); } }
+    if (vis && !CHAT.open && CHAT.msgs.length) chatRender();
+  }, 700);
   $('verSide').textContent = VERSION;
   resize();
   loadLevel(0);
