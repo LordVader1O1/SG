@@ -1422,10 +1422,22 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       if (levelReachable(L, obs)) break;
     }
     L.coins = (L.coins || []).filter(function (c) { var q; for (q = 0; q < obs.length; q++) if (Math.hypot(obs[q].x - c.hx, obs[q].y - c.hy) < (obs[q].r || 14) + (c.type === 'glow' ? 40 : 22)) return false; return true; });
+    /* what is inside each crate is decided here from the level seed, so every device agrees */
+    (function () {
+      var crs = obs.filter(function (q) { return q.kind === 'crate'; }), crg = mulberry32((L.seed ^ 0x51ed270b) >>> 0), gn = L.goldN | 0, an = obs.filter(isAnimal).length, pkl, q, j, tmp, ord = [];
+      pkl = PK_KEYS.filter(function (k) { return k === 'hole' ? (i + 1 < G.rounds && fb !== 'space') : k === 'pork' ? (an >= 2 || fb === 'space') : true; });
+      for (q = 0; q < crs.length; q++) ord.push(q);
+      for (q = ord.length - 1; q > 0; q--) { j = Math.floor(crg() * (q + 1)); tmp = ord[q]; ord[q] = ord[j]; ord[j] = tmp; }
+      for (q = 0; q < crs.length; q++) {
+        var cr = crs[ord[q]];
+        if (q < gn) { cr.cn = 1; L.coins.push({ hx: cr.x, hy: cr.y, type: 'gold', got: false, crate: cr, ph: crg() * 6.2832, r1: 16, r2: 12, w1: 0.6, w2: 0.8 }); }
+        if (crg() < 0.4) cr.pk = pkl[Math.floor(crg() * pkl.length)];
+      }
+      for (q = crs.length; q < gn; q++) pickCoin(L, crg, 'gold');
+    })();
     L.name = fb === 'space' ? 'Hole ' + (i + 1) + ': Space' : 'Hole ' + (i + 1); L.pk = []; L.pkN = 0; L.mown = [];
     if (fb === 'space') { var srg = mulberry32((L.seed ^ 0x2545f491) >>> 0); L.stars = []; for (t = 0; t < 220; t++) L.stars.push([srg() * L.W, srg() * L.H, srg()]);
-      var mrg = mulberry32((L.seed ^ 0x9e3779b1) >>> 0), mn = 3 + Math.floor(mrg() * 2); L.met = [];
-      for (t = 0; t < mn; t++) { var ma = (mrg() - 0.5) * 1.0, mdx = Math.cos(ma), mdy = Math.sin(ma); L.met.push({ y0: mrg() * L.H * 0.8 + L.H * 0.1 - mdy * L.W * 0.5, dx: mdx, dy: mdy, rev: mrg() < 0.5, v: 75 + mrg() * 55, r: 11 + mrg() * 7, ph: mrg() * 1000, len: (L.W + 260) / mdx, rot: mrg() * 6 }); } }
+      L.met = null; }
     G.lastTheme = L.theme + '|' + L.bio.id; G.L = L;
     G.obs = obs;
     clearChunks();
@@ -1444,7 +1456,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     }
     t = camTarget(); G.cam.x = t.x; G.cam.y = t.y; G.cam.s = t.s;
     updateHUD();
-    if (fb === 'space') toast(wasSp ? (G.spLast ? 'Last stop! Roll into the UFO to ride back home.' : 'Space again! Every hole is an open hatch.') : 'Welcome to space! No gravity, no wind, meteors, and coins are worth double.', 4);
+    if (fb === 'space') toast(wasSp ? (G.spLast ? 'Last stop! Roll into the UFO to ride back home.' : 'Space again! Every hole is an open hatch.') : 'Welcome to space! No gravity, no wind, floating space cats, and coins are worth double.', 4);
     else if (L.hz && L.hz.any) toast('Challenge: ' + L.hz.names.join(' + '), 3.2);
   }
 
@@ -1678,7 +1690,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (o.kind === 'snake') { o.hd = o.face; }
   }
   function stepAnimal(o, dt) {
-    if (G.L && G.L.bio.id === 'space') { spaceFloat(o, dt); return; }
+    if (G.L && G.L.bio.id === 'space') { if (o.kind === 'cat' && catPlay(o, dt)) return; spaceFloat(o, dt); return; }
     if (o.kind === 'cat' && catPlay(o, dt)) return;
     if (o.kind === 'spider' && G.snare && G.state === 'aim' && !G.ball.hidden && !ghostOn() && spiderHunt(o, dt)) return;
     o.face += angDiff(o.hd, o.face) * Math.min(1, dt * (o.kind === 'snake' ? 3.2 : 9));
@@ -1765,6 +1777,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     tries = 0;
     var mk = pool.filter(function (k) { return k === 'hedgehog' || k === 'duck' || k === 'fan'; }); if (!mk.length) mk = ['fan'];
     while (movers < 2 && tries < 400) { tries++; if (tryKind(mk[Math.floor(RNG() * mk.length)])) movers++; }
+    var crW = Math.max(clamp(Math.round(fl.length / 60), 5, 11), (L.goldN | 0) + 1), crN = list.filter(function (q) { return q.kind === 'crate'; }).length;
+    tries = 0; while (crN < crW && tries < 500) { tries++; if (tryKind('crate')) crN++; }
+    var spaceL = L.bio.id === 'space';
+    if (spaceL) { list = list.filter(function (q) { return !isAnimal(q); }); L.catN = 3 + (RNG() < 0.5 ? 1 : 0); }
     tries = 0; var cn = 0;
     while (cn < (L.catN || 0) && tries < 300) { tries++; if (tryKind('cat')) cn++; }
     RNG = Math.random;
@@ -1859,7 +1875,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     } else {
       G.windRun = 0;
       G.pinT = 0; G.pinX = b.x; G.pinY = b.y; G.pinned = false;
-      slow = spd < STOP;
+      slow = spd < (spc() ? SPC_STOP : STOP);
     }
     if (slow) {
       G.settleT += h;
@@ -1871,7 +1887,22 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   }
 
   /* winds drift: after each shot every wind region has a chance to turn and change strength */
-  function breakObstacle(o, quiet, why) {
+  function breakObstacle(o, quiet, why, byOpp) {
+    var isCr = o.kind === 'crate' && G.obs.indexOf(o) >= 0;
+    breakObstacle0(o, quiet, why);
+    if (isCr) crateOpen(o, quiet, why, byOpp);
+  }
+  /* smashing a crate hands its contents straight to the player who did it; anything else that breaks a crate spills them */
+  function crateOpen(o, quiet, why, byOpp) {
+    var L = G.L, direct = !quiet && !why && !byOpp, ty;
+    (L.coins || []).forEach(function (c, ci) { if (c.crate === o && !c.got) { c.crate = null; if (direct) coinGrab(ci, c, { x: o.x, y: o.y }); else if (!quiet) burst(c.hx, c.hy, '#ffd84a', 6, 60, 0.5); } });
+    ty = o.pk; o.pk = null;
+    if (ty && !quiet) {
+      if (byOpp && !why && G.oppBy) aiPkChoose(G.oppBy, ty, null, o.x, o.y);
+      else pkAdd(o.x, o.y, ty, ++L.pkN, true, true, direct);
+    }
+  }
+  function breakObstacle0(o, quiet, why) {
     var i = G.obs.indexOf(o), BK = G.L.bio.bark, web = o.kind === 'web';
     if (i < 0) return;
     G.obs.splice(i, 1);
@@ -1891,7 +1922,6 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     else { burst(o.x, o.y, G.L.bio.id === 'snow' ? '#cfeefa' : BK[1], 9, 130, 0.7); burst(o.x, o.y, G.L.bio.id === 'snow' ? '#7fb8d4' : BK[0], 5, 100, 0.7); }
     if (web) sfx.tear(); else if (o.kind === 'spider') sfx.splat(); else sfx.crack();
     if (MP.on && !quiet) mpSend({ t: 'brk', i: i });
-    if (o.kind === 'crate' && !quiet && !why) pkDrop(o);
   }
   function graveAdd(o) {
     var cp = {}, k;
@@ -3287,7 +3317,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       else if (o.kind === 'croc' || o.kind === 'bear' || o.kind === 'spider') c.eat.push(o);
       else c.circ.push(o);
     }
-    for (i = 0; i < (L.coins || []).length; i++) if (!L.coins[i].got) c.coins.push(L.coins[i]);
+    for (i = 0; i < (L.coins || []).length; i++) if (!L.coins[i].got && !L.coins[i].crate) c.coins.push(L.coins[i]);
     c.picks = L.pk ? L.pk.slice() : [];
     c.opp = c.zapR ? oppBalls().filter(function (q) { return !q.air; }) : [];
     var hz = L.hz; c.timed = !!(hz && (hz.lanes.length || hz.tide || hz.vents.length || hz.tor || hz.crabs.length));
@@ -3399,7 +3429,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       /* settle */
       spd = Math.hypot(b.vx, b.vy);
       if (wx !== 0 || wy !== 0) { pinT += h; if (pinT >= 0.4) { pinned = Math.hypot(b.x - pinX, b.y - pinY) < 2.5; pinT = 0; pinX = b.x; pinY = b.y; } if (pinned && spd < STOP * 4) settleT += h; else settleT = 0; }
-      else { pinT = 0; pinX = b.x; pinY = b.y; pinned = false; if (spd < STOP) settleT += h; else settleT = 0; }
+      else { pinT = 0; pinX = b.x; pinY = b.y; pinned = false; if (spd < (ctx.L.bio.id === 'space' ? SPC_STOP : STOP)) settleT += h; else settleT = 0; }
       if (settleT >= 1) { r.fate = 'stop'; break; }
     }
     if (!r.fate) r.fate = 'stop';
@@ -3630,6 +3660,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   /* hazards act on the waiting player's ball too, so things happen to it while it is not their turn */
   function oppHazards(p, L, hz, t, dt) {
     var i, j, lane, it, u, v, u0, st, tp, d, a, sp, k, spot, ov, nx, ny, o, x, y, dd;
+    if (L.pk && L.pk.length && !p.air) for (i = 0; i < L.pk.length; i++) { if (Math.hypot(p.x - L.pk[i].x, p.y - L.pk[i].y) < R + 10) { aiPkChoose(p, L.pk[i].ty, L.pk[i]); break; } }
     if (hz) {
       /* jump ramps launch a waiting or computer ball exactly as they launch the shooter's */
       sp = Math.hypot(p.vx || 0, p.vy || 0);
@@ -3706,7 +3737,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
         collideSegMoving(p, o.x1, o.y1, o.x2, o.y2, o.th, o.x, o.y, 0);
       } else if (o.kind === 'crate') {
         v = collideCircle(p, o.x, o.y, o.r, 0, 0);
-        if (v > 0) { p.vx *= 0.8; p.vy *= 0.8; breakObstacle(o); return false; }
+        if (v > 0) { p.vx *= 0.8; p.vy *= 0.8; G.oppBy = p; breakObstacle(o, false, undefined, true); G.oppBy = null; return false; }
       } else if (o.kind === 'web') {
         continue;
       } else if ((o.kind === 'croc' || o.kind === 'bear' || o.kind === 'spider') && Math.hypot(p.x - o.x, p.y - o.y) < o.r + R + 2) {
@@ -3766,7 +3797,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       T = terrOf(L, tid);
       if (sp > 0) { var ns = sp * Math.exp(-T.drag * h) - T.fr * h; if (ns < 0) ns = 0; k = ns / sp; p.vx *= k; p.vy *= k; }
       p.vx += wx * h; p.vy += wy * h;
-      if (sp < STOP && wx === 0 && wy === 0 && Math.hypot(p.vx, p.vy) < STOP) { p.vx = 0; p.vy = 0; p.safe = { x: p.x, y: p.y }; break; }
+      if (sp < (spc() ? SPC_STOP : STOP) && wx === 0 && wy === 0 && Math.hypot(p.vx, p.vy) < (spc() ? SPC_STOP : STOP)) { p.vx = 0; p.vy = 0; p.safe = { x: p.x, y: p.y }; break; }
       nx = p.x + p.vx * h; ny = p.y + p.vy * h;
       p.x = nx; p.y = ny; collideGrid(p); /* the same walls the shooter hits: grid, corner fillets, and the curved wall behind the tee */
       if (puddleAt(L, p.x, p.y, 1) || L.water[cellOf(L, p.x, p.y)]) {
@@ -3786,7 +3817,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       for (z = 0; z < L.zones.length; z++) { if (L.zones[z].type === 'pit' && Math.hypot(p.x - (L.zones[z].x + L.zones[z].w / 2), p.y - (L.zones[z].y + L.zones[z].h / 2)) < L.zones[z].w / 2) { oppHome(p, 'A ball fell down a pit and went back to its start.'); return; } }
     }
     if (inWall(p)) settleBall(p);
-    if (Math.hypot(p.vx, p.vy) > STOP) p.busyT = (p.busyT || 0) + dt; else p.busyT = 0;
+    if (Math.hypot(p.vx, p.vy) > (spc() ? SPC_STOP : STOP)) p.busyT = (p.busyT || 0) + dt; else p.busyT = 0;
   }
   var a2 = 0;
   /* waiting balls that are knocked into each other bounce apart too, with the same impulse as the shooter's hits */
@@ -4771,9 +4802,53 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       if (soundOn && G.bh) bhMusic(now); else BHM.next = 0;
       if (!soundOn) { MUS.next = 0; return; }
       if (MUS.id !== id) { MUS.id = id; MUS.shift = MSHIFT[id] || 0; }
+      if (MSTYLE !== 'calm') {
+        MUS.inp.gain.setTargetAtTime(0, now, 0.3);
+        if (G.bh) { UP.next = 0; return; }
+        if (UP.next < now) { UP.next = now + 0.15; UP.step = 0; }
+        while (UP.next < now + 1.2) { UP.next += upStep(UP.next, UP.step, MSTYLE); UP.step++; }
+        return;
+      }
+      UP.next = 0;
       if (MUS.next < now) MUS.next = now + 0.15;
       while (MUS.next < now + 2.4) { musicBar(MUS.next); MUS.next += MBAR; }
     } catch (e) {}
+  }
+
+  /* two more music styles, picked in the settings: an upbeat casual groove and an upbeat tense driving track.
+     Both are little step sequencers (16 steps a bar) played through the same music volume as the calm track. */
+  var MSTYLE = 'calm';
+  try { var msv = localStorage.getItem('shortgrass.mstyle'); if (msv === 'casual' || msv === 'tense') MSTYLE = msv; } catch (e) {}
+  function saveStyle() { try { localStorage.setItem('shortgrass.mstyle', MSTYLE); } catch (e) {} }
+  var UP = { next: 0, step: 0 };
+  var UPC = { bass: [36, 43, 45, 41], ch: [[60, 64, 67], [59, 62, 67], [57, 60, 64], [57, 60, 65]], bp: { 0: 0, 3: 12, 6: 0, 8: 7, 11: 12, 14: 7 } };
+  var UPT = { bass: [45, 41, 38, 40], ch: [[57, 60, 64, 69], [57, 60, 65, 69], [57, 62, 65, 69], [56, 59, 64, 68]] };
+  function upStep(t0, st, style) {
+    var dl = Math.max(0, t0 - AC.currentTime), step = st % 16, bar = Math.floor(st / 16), ci = bar % 4, sh = MUS.shift, i, m, SD;
+    if (style === 'casual') {
+      SD = 60 / 112 / 4; var r = UPC.bass[ci] + sh, ch = UPC.ch[ci];
+      if (step === 0 || step === 8) { tone(130, 0.16, 'sine', 0.5, 42, dl, 'music'); }
+      if (step === 10 && ci % 2 === 1) tone(120, 0.12, 'sine', 0.3, 42, dl, 'music');
+      if (step === 4 || step === 12) noiseBurst(0.1, 1900, 0.9, 0.16, 'music', dl, 'bandpass');
+      if (step % 4 === 2) noiseBurst(0.04, 7500, 1, 0.1, 'music', dl, 'highpass');
+      if (UPC.bp[step] !== undefined) tone(mtof(r + UPC.bp[step]), SD * 2.2, 'triangle', 0.2, 0, dl, 'music');
+      if (step === 6 || step === 14) for (i = 0; i < 3; i++) tone(mtof(ch[i] + sh), SD * 1.4, 'square', 0.028, 0, dl, 'music');
+      if ([0, 2, 3, 6, 8, 10, 11, 14].indexOf(step) >= 0 && Math.random() < (step === 0 ? 0.8 : 0.5)) {
+        m = 72 + sh + MPENT[Math.floor(Math.random() * 5)] + (Math.random() < 0.25 ? 12 : 0);
+        tone(mtof(m), SD * 2.4, 'triangle', 0.075, 0, dl, 'music'); tone(mtof(m + 12), SD * 1.2, 'sine', 0.018, 0, dl, 'music');
+      }
+    } else {
+      SD = 60 / 132 / 4; var rt = UPT.bass[ci] + sh, ct = UPT.ch[ci];
+      if (step % 4 === 0) tone(140, 0.15, 'sine', 0.65, 40, dl, 'music');
+      if (step === 4 || step === 12) noiseBurst(0.13, 1900, 0.8, 0.28, 'music', dl, 'bandpass');
+      noiseBurst(0.035, 7500, 1, step % 2 ? 0.07 : 0.12, 'music', dl, 'highpass');
+      if (step % 2 === 0) tone(mtof(rt + (step === 6 || step === 14 ? 12 : 0) + (ci === 3 && step === 14 ? 1 : 0)), SD * 1.8, 'sawtooth', 0.15, 0, dl, 'music');
+      tone(mtof(ct[[0, 1, 2, 3, 2, 1, 2, 3][step % 8]] + 12 + sh), SD * 0.85, 'square', 0.04, 0, dl, 'music');
+      if (step === 0 && ci === 0) noiseBurst(0.6, 5000, 0.6, 0.18, 'music', dl, 'highpass');
+      if (step === 8 && ci === 3) noiseBurst(SD * 8, 600, 1.2, 0.22, 'music', dl, 'bandpass', 4500);
+      if (step === 0) tone(mtof(rt + 12 + sh * 0), SD * 14, 'sawtooth', 0.025, 0, dl, 'music');
+    }
+    return SD;
   }
   /* black hole: a fast, pounding minor-key loop that builds the longer the hole stays open */
   var BHM = { next: 0, step: 0 };
@@ -4950,9 +5025,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     panel.innerHTML = '<div class="setcard" role="dialog" aria-label="Settings"><h3>Settings</h3>' + rows.map(function (r) {
       return '<div class="setrow"><label for="vol_' + r[0] + '">' + r[1] + '</label><output id="out_' + r[0] + '"></output>' +
         '<input id="vol_' + r[0] + '" type="range" min="0" max="100" step="1">' + (r[2] ? '<small>' + r[2] + '</small>' : '') + '</div>';
-    }).join('') + '<button class="btn" type="button" id="setDone">Done</button></div>';
+    }).join('') + '<div class="setrow"><label>Music style</label><div class="seg" role="group" aria-label="Music style" id="mstyle" style="grid-column:1/-1">' + [['calm', 'Calm'], ['casual', 'Upbeat casual'], ['tense', 'Upbeat tense']].map(function (o) { return '<button type="button" data-ms="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div><small>Calm is the original ambient music.</small></div><button class="btn" type="button" id="setDone">Done</button></div>';
     document.body.appendChild(panel);
-    function sync() { rows.forEach(function (r) { var v = Math.round(VOL[r[0]] * 100); $('vol_' + r[0]).value = v; $('out_' + r[0]).textContent = v + '%'; }); }
+    function msSync() { Array.prototype.forEach.call(panel.querySelectorAll('#mstyle button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-ms') === MSTYLE)); }); }
+    $('mstyle').addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('button[data-ms]') : null; if (!b) return; MSTYLE = b.getAttribute('data-ms'); saveStyle(); UP.next = 0; MUS.next = 0; msSync(); ensureAudio(); });
+    function sync() { msSync(); rows.forEach(function (r) { var v = Math.round(VOL[r[0]] * 100); $('vol_' + r[0]).value = v; $('out_' + r[0]).textContent = v + '%'; }); }
     rows.forEach(function (r) {
       $('vol_' + r[0]).addEventListener('input', function (e) {
         VOL[r[0]] = clamp(e.target.value / 100, 0, 1); $('out_' + r[0]).textContent = e.target.value + '%'; applyVol(); saveVol();
@@ -5256,8 +5333,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     hz.any = hz.names.length > 0;
     HZFX.length = 0;
     L.coins = [];
-    if (id === 'space' || rng() < 0.85) { n = (id === 'space' ? 3 : 1) + (rng() < 0.5 ? 1 : 0) + (rng() < 0.2 ? 1 : 0); for (k = 0; k < n; k++) pickCoin(L, rng, 'gold'); }
-    if (id === 'space' || rng() < 0.12) pickCoin(L, rng, 'glow');
+    L.goldN = 0;
+    if (id === 'space' || rng() < 0.85) { n = (id === 'space' ? 3 : 1) + (rng() < 0.5 ? 1 : 0) + (rng() < 0.2 ? 1 : 0); L.goldN = n; }
+    if (id === 'space' || rng() < 0.2) pickCoin(L, rng, 'glow');
   }
   /* coins: gold ones sit still (+1 point); a rare glowing one drifts about (+1 point and an extra shot) */
   function pickCoin(L, rng, type) {
@@ -5342,7 +5420,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (!cs || !cs.length || G.state === 'between' || G.state === 'menu' || G.state === 'over') return;
     tp = L.hz && L.hz.tor ? torNow(G.time) : null;
     for (i = 0; i < cs.length; i++) {
-      c = cs[i]; if (c.got) continue;
+      c = cs[i]; if (c.got || c.crate) continue;
       c.vx = c.vx || 0; c.vy = c.vy || 0;
       ci = cellOf(L, c.hx, c.hy);
       if (L.wd[ci] >= 0 && !puddleAt(L, c.hx, c.hy, 1) && !puddleAt(L, c.hx, c.hy, 2)) { wa = L.wa[ci]; c.vx += Math.cos(wa) * L.wf[ci] * 0.8 * dt; c.vy += Math.sin(wa) * L.wf[ci] * 0.8 * dt; }
@@ -5398,10 +5476,15 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (Math.hypot(b.x - px0, b.y - py0) > 160) { px0 = b.x; py0 = b.y; }
     G.cbx = b.x; G.cby = b.y;
     for (i = 0; i < cs.length; i++) {
-      c = cs[i]; if (c.got) continue;
+      c = cs[i]; if (c.got || c.crate) continue;
       p = coinPos(c, G.time); hit = false;
       for (sw = 0; sw <= 4 && !hit; sw++) if (Math.hypot(px0 + (b.x - px0) * sw / 4 - p.x, py0 + (b.y - py0) * sw / 4 - p.y) <= (c.type === 'glow' ? 24 : 18)) hit = true;
       if (!hit) continue;
+      coinGrab(i, c, p);
+    }
+  }
+  function coinGrab(i, c, p) {
+    {
       coinTake(c, p);
       var cv = (c.type === 'glow' ? 2 : 1) * (G.L.bio.id === 'space' ? 2 : 1);
       G.coinPts = (G.coinPts || 0) + cv; if (c.type === 'glow') G.coinW = (G.coinW || 0) + 1; else G.coinG = (G.coinG || 0) + 1;
@@ -5416,7 +5499,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var cs = G.L && G.L.coins, i, c, p, w, bob, rx, glow, pulse, g, k, a;
     if (!cs) return;
     for (i = 0; i < cs.length; i++) {
-      c = cs[i]; if (c.got) continue;
+      c = cs[i]; if (c.got || c.crate) continue;
       p = coinPos(c, G.time); glow = c.type === 'glow';
       w = Math.cos(t * 3.2 + i), bob = Math.sin(t * 2.4 + i) * 1.8, rx = Math.max(0.22, Math.abs(w)) * 11;
       if (glow) {
@@ -5582,6 +5665,26 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function metPos(m, t) {
     var s = (m.ph + t * m.v) % m.len, L = G.L;
     return { x: m.rev ? L.W + 130 - m.dx * s : -130 + m.dx * s, y: m.y0 + (m.rev ? -m.dy : m.dy) * s };
+  }
+  /* space cats are soft but not ghosts: drifting into the ball, or being drifted into, knocks it away */
+  function spaceCatBump() {
+    var b = G.ball, i, o, dx, dy, d, nx, ny, vn, ov, x, y;
+    if (!spc() || watching() || b.hidden || G.air || ghostOn() || (G.state !== 'roll' && G.state !== 'aim')) return;
+    for (i = 0; i < G.obs.length; i++) {
+      o = G.obs[i]; if (o.kind !== 'cat' || o.fly) continue;
+      dx = b.x - o.x; dy = b.y - o.y; d = Math.hypot(dx, dy); ov = o.r + R - 1 - d;
+      if (ov <= 0) continue;
+      if (d < 0.01) { dx = Math.cos(o.face || 0); dy = Math.sin(o.face || 0); d = 1; }
+      nx = dx / d; ny = dy / d;
+      vn = (b.vx || 0) * nx + (b.vy || 0) * ny;
+      if (vn < 0) { b.vx -= 1.7 * vn * nx; b.vy -= 1.7 * vn * ny; }
+      vn = (b.vx || 0) * nx + (b.vy || 0) * ny;
+      if (vn < 80) { b.vx += nx * (80 - vn); b.vy += ny * (80 - vn); }
+      x = b.x + nx * (ov + 0.5); y = b.y + ny * (ov + 0.5);
+      if (distToSolid(G.L, x, y, R + 1) >= R) { b.x = x; b.y = y; }
+      o.fvx = (o.fvx || 0) - nx * 10; o.fvy = (o.fvy || 0) - ny * 10; o.pause = 0.4;
+      if (G.time - (o.bumpT || -9) > 0.5) { o.bumpT = G.time; sfx.swat(); burst(b.x - nx * R, b.y - ny * R, '#ffffff', 5, 60, 0.35); }
+    }
   }
   function metUpdate(dt) {
     var L = G.L, b = G.ball, i, p, t = G.time;
@@ -5904,7 +6007,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var L = G.L;
     if (!L || !L.hz) return;
     if (d.k === 'oair') { var qp = PL[d.p | 0]; if (qp && isFinite(d.dur)) qp.av = { t: 0, dur: clamp(+d.dur, 0.1, 6), hold: clamp(+d.hold || 0, 0, 2), arc: clamp(isFinite(d.arc) ? +d.arc : 1, 0, 3) }; return; }
-    if (d.k === 'pk' && PKCOL[d.ty] && isFinite(d.x) && isFinite(d.y)) { if (!L.pk || !L.pk.some(function (q) { return q.id === (d.id | 0); })) pkAdd(+d.x, +d.y, d.ty, d.id | 0, false); return; }
+    if (d.k === 'pk' && PKCOL[d.ty] && isFinite(d.x) && isFinite(d.y)) { if (!L.pk || !L.pk.some(function (q) { return q.id === (d.id | 0); })) pkAdd(+d.x, +d.y, d.ty, d.id | 0, false, !!d.ask, false); return; }
     if (d.k === 'pkx') { var pq = L.pk && L.pk.filter(function (q) { return q.id === (d.id | 0); })[0]; if (pq) pkTake(pq, d.p | 0, false); else if (PKCOL[d.ty]) pkApply(d.ty, d.p | 0, false); return; }
     if (d.k === 'rescx') { killRescue(d.p | 0, true); return; }
     if (d.k === 'resc' && d.c && isFinite(d.c.hx) && isFinite(d.c.hy)) { if (!L.resc) L.resc = {}; if (!L.resc[d.p | 0]) { L.resc[d.p | 0] = true; var rc = d.c; L.coins.push({ hx: +rc.hx, hy: +rc.hy, type: 'glow', got: false, resc: d.p | 0, ph: +rc.ph || 0, r1: clamp(+rc.r1 || 18, 8, 100), r2: clamp(+rc.r2 || 12, 6, 80), w1: clamp(+rc.w1 || 0.5, 0.2, 1.8), w2: clamp(+rc.w2 || 0.7, 0.2, 2) }); burst(+rc.hx, +rc.hy, '#aef6ff', 20, 140, 0.9); } return; }
@@ -5979,7 +6082,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       sfx.swat();
       return true;
     }
-    sp = (d < 70 ? 150 : 80) * dt;
+    sp = (d < 70 ? 150 : 80) * dt * (spc() ? 0.45 : 1);
     o.x += Math.cos(a) * Math.min(sp, d); o.y += Math.sin(a) * Math.min(sp, d); o.vx = Math.cos(a) * sp / dt; o.vy = Math.sin(a) * sp / dt;
     return true;
   }
@@ -6545,8 +6648,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (MP.on && MP.started && G.time > (MP.pingT || 0)) { MP.pingT = G.time + 2; mpSend({ t: 'pg', c: performance.now() }); }
     oppStep(dt);
     if (MP.pendDone && !oppBusy()) { var pk = MP.pendDone; MP.pendDone = null; mpEndShot(pk === 'sink'); }
-    if (!watching()) { if (!MP.lbs && G.state === 'aim' && G.strokes >= G.L.limit - 2 && !G.aim && !(MP.on && !(MP.started && MP.M))) rescueCoin(); stepObstacles(G.obs, dt); pushBall(dt); coinStep(dt); coinCheck(); }
-    hzUpdate(dt); pkUpdate(dt); metUpdate(dt); alienUpdate(dt); cineUpdate(dt);
+    if (!watching()) { if (!MP.lbs && G.state === 'aim' && G.strokes >= G.L.limit - 2 && false) rescueCoin(); stepObstacles(G.obs, dt); pushBall(dt); coinStep(dt); coinCheck(); }
+    hzUpdate(dt); pkUpdate(dt); metUpdate(dt); spaceCatBump(); alienUpdate(dt); cineUpdate(dt);
     if (myTurn() && G.state !== 'between' && !MP.over) { MP.snapT -= dt; if (MP.snapT <= 0) { MP.snapT = 0.04; mpSnap(); } }
     if (G.bird) { G.bird.t += dt; if (G.bird.t > 2.9) G.bird = null; }
     if (G.obirds) for (i = G.obirds.length - 1; i >= 0; i--) { G.obirds[i].t += dt; if (G.obirds[i].t > 3.2) G.obirds.splice(i, 1); }
@@ -6679,6 +6782,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   var PKCOL = { zap: '#ffe44a', ghost: '#cfd8ee', ufo: '#5dff9a', nuke: '#ff5a3a', hole: '#a56bff', pork: '#ff9aa6', mow: '#ff6a4a' };
   var PKNAME = { zap: 'Lightning', ghost: 'Ghost', ufo: 'UFO', nuke: 'Nuke', hole: 'Black hole', pork: 'Pork chop', mow: 'Lawnmower' };
   var SPACE_T = { drag: 0.16, fr: 3 };
+  /* with no friction in space a ball takes ages to creep to a stop, so a slow drift counts as stopped */
+  var SPC_STOP = 30;
   function terrOf(L, tid) { return L.bio.id === 'space' ? SPACE_T : TERR[tid]; }
   function pkW(p) { if (!G.pw) G.pw = []; return G.pw[p] || (G.pw[p] = { l: 0, g: 0, m: 0, zl: 1, gl: 1, ml: 1 }); }
   function spc() { return !!(G.L && G.L.bio && G.L.bio.id === 'space'); }
@@ -6696,11 +6801,24 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     ty = list[Math.floor(Math.random() * list.length)];
     pkAdd(o.x, o.y, ty, ++L.pkN, true);
   }
-  function pkAdd(x, y, ty, id, local) {
+  /* a computer player never sees the prompt: it decides for itself whether to use a pickup or leave it lying there */
+  function aiPkChoose(p, ty, pk, x, y) {
+    var L = G.L, take = Math.random() < 0.65, id;
+    if (pk) { pk.skip = pk.skip || {}; if (pk.skip[p.idx]) return; pk.skip[p.idx] = true; }
+    if (take) {
+      if (pk) { id = pk.id; pkTake(pk, p.idx, false); }
+      else { id = -1; burst(x, y, PKCOL[ty], 16, 120, 0.8); sfx.pick(); pkApply(ty, p.idx, false); }
+      if (MP.on) mpSend({ t: 'hz', k: 'pkx', id: id, ty: ty, p: p.idx });
+    } else if (!pk) {
+      pkAdd(x, y, ty, ++L.pkN, true, true, false);
+      L.pk[L.pk.length - 1].skip = {}; L.pk[L.pk.length - 1].skip[p.idx] = true;
+    }
+  }
+  function pkAdd(x, y, ty, id, local, ask, mine) {
     var L = G.L; if (!L.pk) { L.pk = []; L.pkN = 0; }
-    L.pk.push({ x: x, y: y, ty: ty, id: id, t0: G.time }); L.pkN = Math.max(L.pkN | 0, id);
+    L.pk.push({ x: x, y: y, ty: ty, id: id, t0: G.time, ask: !!ask, mine: !!mine && local !== false, off: false, armed: !mine, own: mine ? pkIdx() : -1 }); L.pkN = Math.max(L.pkN | 0, id);
     burst(x, y, PKCOL[ty], 10, 80, 0.6);
-    if (local && MP.on) mpSend({ t: 'hz', k: 'pk', x: Math.round(x), y: Math.round(y), ty: ty, id: id });
+    if (local && MP.on) mpSend({ t: 'hz', k: 'pk', x: Math.round(x), y: Math.round(y), ty: ty, id: id, ask: ask ? 1 : 0 });
   }
   function pkTake(pk, p, local) {
     var L = G.L, i = L.pk ? L.pk.indexOf(pk) : -1;
@@ -6723,8 +6841,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     c.t += dt;
     for (i = 0; i < c.evs.length; i++) { e = c.evs[i]; if (!e.done && c.t >= e.t) { e.done = true; e.fn(); } }
     if (c.k === 'mow' && c.t > 0.5 && c.t < c.dur - 0.2) { c.mt -= dt; if (c.mt <= 0) { c.mt = 0.11; tone(62 + Math.random() * 14, 0.14, 'sawtooth', 0.045); } }
-    if (c.k === 'zap' && !watching()) { G.ball.vx = 0; G.ball.vy = 0; if (G.state === 'roll') G.restT = 0; }
-    if (c.t >= c.dur + 0.2) G.cine = null;
+    if (c.k === 'zap' && !watching()) {
+      /* the ball hangs still while the lightning strikes, then carries on exactly as it was travelling */
+      if (!c.sv && G.state === 'roll') c.sv = { vx: G.ball.vx, vy: G.ball.vy };
+      G.ball.vx = 0; G.ball.vy = 0; if (G.state === 'roll') { G.restT = 0; G.settleT = 0; }
+    }
+    if (c.t >= c.dur + 0.2) { if (c.sv && G.state === 'roll' && !watching() && Math.hypot(G.ball.vx, G.ball.vy) < 1) { G.ball.vx = c.sv.vx; G.ball.vy = c.sv.vy; } G.cine = null; }
   }
   function cineAnimal() {
     var b = G.ball, best = null, bd = 1e9, i, o, d;
@@ -6925,6 +7047,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function pkUpdate(dt) {
     var L = G.L, b = G.ball, i, o, pk, an, d, t;
     if (!L) return;
+    while (G.pkQ && G.pkQ.length) { pk = G.pkQ.shift(); burst(pk.x, pk.y, PKCOL[pk.ty], 16, 120, 0.8); sfx.pick(); pkApply(pk.ty, pk.p, true); if (MP.on) mpSend({ t: 'hz', k: 'pkx', id: -1, ty: pk.ty, p: pk.p }); }
     if (G.state === 'aim' || G.state === 'place') { if (!watching()) { G.zap = G.mow = false; if (G.state === 'place') G.ghost = pkW(poisIdx()).g > 0; } }
     if (!watching()) for (i = G.obs.length - 1; i >= 0; i--) { o = G.obs[i]; if (o.dieAt && G.time >= o.dieAt && !o.fly) { o.dieAt = 0; breakObstacle(o, false, 'run'); } }
     if (G.ufo) { G.ufo.t += dt; if (G.ufo.t > G.ufo.dur + 0.7) G.ufo = null; }
@@ -6945,7 +7068,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (G.nuke && G.nuke.blast) { G.nuke.blast = false; nukeBlast(); }
     /* collect */
     if (L.pk && L.pk.length && !b.hidden && !G.air && (G.state === 'aim' || G.state === 'roll' || G.state === 'place')) {
-      for (i = 0; i < L.pk.length; i++) { pk = L.pk[i]; if (Math.hypot(b.x - pk.x, b.y - pk.y) < R + 10) { pkTake(pk, MP.on ? MP.me : 0, true); break; } }
+      for (i = 0; i < L.pk.length; i++) { pk = L.pk[i]; d = Math.hypot(b.x - pk.x, b.y - pk.y); if (pk.ask) { if (MP.on && isBot(MP.turn)) { if (d < R + 10) aiPkChoose({ idx: MP.turn }, pk.ty, pk); continue; } if (d > R + 30) pk.armed = true; else if (d < R + 10 && pk.armed) { pk.off = false; pk.armed = false; } continue; } if (d < R + 10) { pkTake(pk, MP.on ? MP.me : 0, true); break; } }
     }
     /* lightning: zap neighbours */
     if (G.zap && G.state === 'roll' && !b.hidden && !G.air) {
@@ -7031,7 +7154,35 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     }
     ctx.restore();
   }
+  /* little Take / Leave prompt above a crate pickup; shown to whoever just smashed it, or whose ball is touching it */
+  function pkPromptUpdate() {
+    var L = G.L, el = document.getElementById('pkPrompt'), i, pk, best = null, b = G.ball, r, k, sx, sy, d, bd = 1e9;
+    if (!el) {
+      el = document.createElement('div'); el.id = 'pkPrompt';
+      el.style.cssText = 'position:fixed;z-index:30;display:none;transform:translate(-50%,-100%);background:rgba(20,28,22,0.92);color:#fff;border-radius:12px;padding:6px 8px;font:600 13px system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,0.4);white-space:nowrap;text-align:center;touch-action:manipulation';
+      el.innerHTML = '<div id="pkPN" style="margin-bottom:5px"></div><button id="pkTake" style="font:inherit;padding:6px 12px;margin-right:6px;border:0;border-radius:8px;background:#ffd84a;color:#222;cursor:pointer">Take</button><button id="pkLeave" style="font:inherit;padding:6px 12px;border:0;border-radius:8px;background:#555;color:#fff;cursor:pointer">Leave</button>';
+      ['pointerdown', 'pointerup', 'click', 'touchstart'].forEach(function (ev) { el.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+      el.querySelector('#pkTake').addEventListener('click', function () { var p = el._pk; if (p && G.L && G.L.pk && G.L.pk.indexOf(p) >= 0) pkTake(p, p.own >= 0 ? p.own : pkIdx(), true); el.style.display = 'none'; });
+      el.querySelector('#pkLeave').addEventListener('click', function () { var p = el._pk; if (p) { p.off = true; p.mine = false; } el.style.display = 'none'; });
+      document.body.appendChild(el);
+    }
+    if (L && L.pk && b && !b.hidden && !watching() && !(MP.on && isBot(MP.turn)) && !G.air && (G.state === 'aim' || G.state === 'roll' || G.state === 'place') && !G.intro) {
+      for (i = 0; i < L.pk.length; i++) {
+        pk = L.pk[i]; if (!pk.ask || pk.off || (pk.mine && pk.own !== pkIdx())) continue;
+        d = Math.hypot(b.x - pk.x, b.y - pk.y);
+        if ((pk.mine || d < R + 14) && d < bd) { best = pk; bd = d; }
+      }
+    }
+    if (!best) { G.pkWait = false; el.style.display = 'none'; el._pk = null; return; }
+    r = cv.getBoundingClientRect(); k = r.width / cv.width;
+    sx = r.left + (cv.width / 2 + (best.x - G.cam.x) * G.cam.s) * k;
+    sy = r.top + (cv.height / 2 + (best.y - G.cam.y) * G.cam.s) * k - 26 * G.cam.s * k - 6;
+    if (el._pk !== best) { el._pk = best; el.querySelector('#pkPN').textContent = (PKNAME && PKNAME[best.ty]) || 'Pickup'; }
+    G.pkWait = true;
+    el.style.left = Math.max(70, Math.min(window.innerWidth - 70, sx)) + 'px'; el.style.top = Math.max(60, sy) + 'px'; el.style.display = 'block';
+  }
   function pkDrawItems(t) {
+    try { pkPromptUpdate(); } catch (e) {}
     var L = G.L, i, pk, bob;
     if (!L.pk) return;
     for (i = 0; i < L.pk.length; i++) { pk = L.pk[i]; if (!seen(pk.x, pk.y, 24)) continue; bob = Math.sin(t * 3 + pk.id) * 2.2; ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(pk.x, pk.y + 9, 6, 2.6, 0, 0, 6.2832); ctx.fill(); pkIcon(pk.ty, pk.x, pk.y + bob - 2, t, 1 + 0.06 * Math.sin(t * 4 + pk.id)); }
@@ -7302,15 +7453,25 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     g = ctx.createRadialGradient(h.x, h.y, 2, h.x, h.y, 70); g.addColorStop(0, 'rgba(255,200,100,0.75)'); g.addColorStop(1, 'rgba(200,60,20,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(h.x, h.y, 70, 0, 6.2832); ctx.fill();
     ctx.restore();
   }
-  /* helmets in space and red eyes for hungry animals */
+  /* helmets in space and skulls over hungry animals */
   function pkAnimalFx(o, t) {
     if (G.L.bio.id === 'space') {
       var hr = o.r * 1.7 + 4; ctx.fillStyle = 'rgba(170,225,255,0.16)'; ctx.strokeStyle = 'rgba(205,240,255,0.75)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(o.x, o.y, hr, 0, 6.2832); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(o.x, o.y, hr * 0.72, 3.5, 4.6); ctx.stroke();
     }
     if (G.hungry) {
-      var er = Math.max(1.6, o.r * 0.12), a = o.kind === 'snake' ? (o.hd || 0) : (o.face || 0), cs = Math.cos(a), sn = Math.sin(a), f = o.r * 0.45, sd = o.r * 0.3, i;
-      for (i = -1; i <= 1; i += 2) { var ex = o.x + cs * f - sn * sd * i, ey = o.y + sn * f + cs * sd * i; ctx.fillStyle = 'rgba(255,40,40,0.35)'; ctx.beginPath(); ctx.arc(ex, ey, er * 2.2, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#ff2a2a'; ctx.beginPath(); ctx.arc(ex, ey, er, 0, 6.2832); ctx.fill(); }
+      /* a little skull floats above every hunting animal */
+      var sk = Math.max(5.5, o.r * 0.55), sx = o.x, sy = o.y - o.r - sk - 5 + Math.sin(t * 3 + o.x * 0.1) * 1.6;
+      ctx.save(); ctx.translate(sx, sy);
+      ctx.fillStyle = 'rgba(255,40,40,0.22)'; ctx.beginPath(); ctx.arc(0, 0, sk * 1.55, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#f4f1e6'; ctx.strokeStyle = '#2a2420'; ctx.lineWidth = Math.max(1, sk * 0.14);
+      ctx.beginPath(); ctx.arc(0, -sk * 0.12, sk * 0.82, 0, 6.2832); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.rect(-sk * 0.42, sk * 0.42, sk * 0.84, sk * 0.5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#2a2420';
+      ctx.beginPath(); ctx.arc(-sk * 0.32, -sk * 0.15, sk * 0.22, 0, 6.2832); ctx.arc(sk * 0.32, -sk * 0.15, sk * 0.22, 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, sk * 0.1); ctx.lineTo(-sk * 0.1, sk * 0.3); ctx.lineTo(sk * 0.1, sk * 0.3); ctx.closePath(); ctx.fill();
+      ctx.fillRect(-sk * 0.2, sk * 0.5, sk * 0.06, sk * 0.34); ctx.fillRect(sk * 0.14, sk * 0.5, sk * 0.06, sk * 0.34);
+      ctx.restore();
     }
   }
   sfx.pick = function () { tone(660, 0.12, 'sine', 0.07, 990); tone(990, 0.18, 'sine', 0.06, 1320, 0.08); };
@@ -7320,7 +7481,15 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     tone(150, 4.2, 'sawtooth', 0.04, 62, 0.2); tone(300, 4.2, 'triangle', 0.025, 120, 0.2); tone(75, 4.2, 'sine', 0.06, 50, 0.2);
     tone(1900, 0.8, 'sine', 0.035, 260, 1.8);
   };
-  sfx.bell = function () { tone(523, 2.2, 'sine', 0.08, 521); tone(1046, 1.6, 'sine', 0.035, 1044, 0.01); tone(1569, 1.0, 'sine', 0.018, 1567, 0.01); tone(262, 2.4, 'triangle', 0.025, 261); };
+  /* a church bell: the partials of a real minor-third bell (hum, prime, tierce, quint, nominal, ...) are not harmonic, which is what makes it clang
+     rather than chime. High partials die quickly, the low hum rings on, and a slightly detuned twin of the prime makes the slow shimmer. */
+  sfx.bell = function () {
+    var f0 = 220, P = [[0.5, 4.6, 0.05], [1, 4.0, 0.075], [1.2, 3.2, 0.05], [1.5, 2.6, 0.035], [2, 2.1, 0.045], [2.5, 1.5, 0.022], [3, 1.2, 0.018], [4.07, 0.8, 0.012], [5.4, 0.5, 0.008]], k;
+    for (k = 0; k < P.length; k++) tone(f0 * P[k][0], P[k][1], 'sine', P[k][2], f0 * P[k][0] * 0.998);
+    tone(f0 * 1.006, 3.4, 'sine', 0.04, f0 * 1.004); tone(f0 * 0.503, 4.0, 'sine', 0.025, f0 * 0.5);
+    noiseBurst(0.07, 2600, 1.2, 0.07, 'sfx', 0, 'bandpass'); noiseBurst(0.18, 700, 0.8, 0.05, 'sfx', 0, 'lowpass');
+    tone(f0 * 2.02, 0.05, 'square', 0.03, f0 * 2.0);
+  };
   sfx.ufo = function () { tone(260, 0.9, 'sine', 0.06, 720); tone(520, 0.9, 'triangle', 0.03, 1100, 0.1); };
 
   /* ---------- start ---------- */
@@ -7328,7 +7497,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function frame(now) {
     var dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    update(dt);
+    var hold = G.pkWait && (!MP.on || (MP.host && !(MP.conns && MP.conns.length))); G.pkWait = false;
+    if (!hold) update(dt);
     draw(now / 1000);
     requestAnimationFrame(frame);
   }
@@ -7378,10 +7548,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     ['🛸', 'UFO', 'Glowing green gem with stars. A UFO beams you up and drops you near the hole. One use.'],
     ['💣', 'Nuke', 'A little bomb. A bomber drops a bomb on the hole and makes it 3 times bigger. Any ball right next to the blast is destroyed and sent back to its start; a ball a little further away is blown back. One use.'],
     ['🕳️', 'Black hole', 'A tiny black hole. The hole turns into one and swallows everything: creatures, crates, coins, even the ground and walls, which crumble and fall in. Rubble that hits your ball knocks it toward the hole. The next 3 to 5 holes take place in space: every hole is an open hatch, dodge the meteors. If anyone fails to pot the last hatch, another space hole is added, and everyone must pot the final UFO hole, which has a sign saying "Ride back home". One use.'],
-    ['🥩', 'Pork chop', 'Every animal gets red eyes and goes hunting. They eat each other and any ball they spot. The last animal eats itself. One use.'],
+    ['🥩', 'Pork chop', 'Every animal gets a skull over its head and goes hunting. They eat each other and any ball they spot. The last animal eats itself. One use.'],
     ['🚜', 'Lawnmower', 'Your next 3 shots cut through long grass and leave a mown trail everyone can use.'],
     ['🔁', 'Stacking', 'Pick up Lightning, Ghost or the Lawnmower again while it is still active and it doubles: twice the shots, and Lightning also gets twice the power and reach (and changes colour: purple, then red).'],
-    ['🌌', 'Space levels', 'No wind, storms or friction worries: the ball glides. Animals float about in helmets, meteors fly through (hit one and you restart), holes are open hatches and the last one is the UFO home. Coins are worth double. Pickups change in space:'],
+    ['🌌', 'Space levels', 'No wind, storms or friction worries: the ball glides. There are no animals, but space cats in helmets float about, swat at a ball that comes close and bump it if they drift into it. Holes are open hatches and the last one is the UFO home. Coins are worth double. Pickups change in space:'],
     ['⭐', 'Neutron star', 'Space version of Lightning. Your ball turns into a fast blue star that blasts anything near it.'],
     ['🚀', 'Rocket', 'Space version of the Lawnmower. Your ball speeds up and obliterates any animal or ball it hits. Yours is fine.'],
     ['🥚', 'Alien egg', 'Space version of the Pork chop. It hatches little aliens that kill any animal or ball they see.'],
@@ -7394,7 +7564,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     ['👥', 'Online play', 'Up to 4 players, turn by turn. First to pot scores 2. Everyone else keeps playing until they pot for 1 point or run out of shots.'],
     ['⏱️', 'Turn timer', '30 seconds per turn by default (the host can pick 60 seconds, 2 minutes or no limit). With a limit, missing turns for two minutes in total drops you from the game.'],
     ['🖐️', 'Your turn is safe', 'If wind, an animal, a cat or a tornado moves your ball, you still take your shot afterwards.'],
-    ['🪙', 'Rescue coin', 'If you reach your second-to-last shot without potting, a glowing coin appears far away. Catch it for another shot.'],
+    ['🪙', 'Glowing coin', 'Now and then a glowing coin drifts about a hole. Catch it for 2 points and another shot.'],
     ['🏳️', 'Placing the ball', 'On the first shot of a hole, tap inside the green start circle to place your ball.'],
     ['🔍', 'Zoom', 'Pinch or use the mouse wheel to zoom the course.']
   ];
@@ -7415,7 +7585,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       }).join('');
     }
     if (t === 'animals') { return guideRows(Object.keys(GUIDE_ANIMALS).map(function (k) { return GUIDE_ANIMALS[k]; })); }
-    if (t === 'pickups') return guideRows([['📦', 'Crates', 'Breaking a crate sometimes drops a pickup. Roll over it to collect it.']], true) + '<hr style="border:0;border-top:1px solid var(--line, rgba(128,128,128,0.35));margin:10px 0">' + guideRows(GUIDE_PICKUPS, true);
+    if (t === 'pickups') return guideRows([['📦', 'Crates', 'Gold coins are hidden in crates, and some crates hold a pickup. Smash it and a little prompt lets you take the pickup or leave it. If an animal or another ball breaks it instead, the contents spill out for anyone to grab.']], true) + '<hr style="border:0;border-top:1px solid var(--line, rgba(128,128,128,0.35));margin:10px 0">' + guideRows(GUIDE_PICKUPS, true);
     if (t === 'hazards') return guideRows(GUIDE_HAZARDS.filter(function (r) { return r[2].indexOf('See the') !== 0; }));
     return guideRows(GUIDE_RULES);
   }
