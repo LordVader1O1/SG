@@ -1729,7 +1729,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var o = G.stickBy, b = G.ball, x, y, a;
     G.stickT -= dt;
     if (!o || o.fly || b.hidden || G.stickT <= 0) {
-      if (o) { a = Math.atan2(b.y - o.y, b.x - o.x); b.vx = Math.cos(a) * 36; b.vy = Math.sin(a) * 36; }
+      if (o) { a = Math.atan2(b.y - o.y, b.x - o.x); if (G.state === 'aim') { b.vx = 0; b.vy = 0; } else { b.vx = Math.cos(a) * 36; b.vy = Math.sin(a) * 36; } }
       G.stickBy = null; return;
     }
     x = o.x + G.stickOff.x; y = o.y + G.stickOff.y;
@@ -1744,6 +1744,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       dx = b.x - o.x; dy = b.y - o.y; d = Math.hypot(dx, dy); ov = o.r + R - d;
       if (ov <= 0) continue;
       if (o.kind === 'croc' || o.kind === 'bear' || o.kind === 'spider') { G.eater = o; handle('eaten'); return; }
+      if (o.kind === 'hedgehog' && !G.stickBy && G.time > (G.stickCd || 0)) {
+        sfx.spike(); G.stickBy = o; G.stickT = 1.1 + Math.random() * 0.5; G.stickCd = G.time + 3.5; G.stickOff = { x: b.x - o.x, y: b.y - o.y }; b.vx = 0; b.vy = 0;
+        toast('Stuck on the hedgehog!', 1.5); burst(b.x, b.y, '#a8825a', 6, 40, 0.4); return;
+      }
       if (d < 0.01) { dx = Math.cos(o.face); dy = Math.sin(o.face); d = 1; }
       nx = dx / d; ny = dy / d; x = b.x + nx * (ov + 0.5); y = b.y + ny * (ov + 0.5);
       if (!solidCell(G.L, Math.floor(x / CS), Math.floor(y / CS)) && !G.L.water[Math.floor(y / CS) * G.L.gw + Math.floor(x / CS)] && !solidCell(G.L, Math.floor((x + nx * R) / CS), Math.floor((y + ny * R) / CS))) { b.x = x; b.y = y; }
@@ -1895,11 +1899,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   /* smashing a crate hands its contents straight to the player who did it; anything else that breaks a crate spills them */
   function crateOpen(o, quiet, why, byOpp) {
     var L = G.L, direct = !quiet && !why && !byOpp, ty;
-    (L.coins || []).forEach(function (c, ci) { if (c.crate === o && !c.got) { c.crate = null; if (direct) coinGrab(ci, c, { x: o.x, y: o.y }); else if (!quiet) burst(c.hx, c.hy, '#ffd84a', 6, 60, 0.5); } });
+    (L.coins || []).forEach(function (c, ci) { if (c.crate === o && !c.got) { c.crate = null; if (direct) { coinGrab(ci, c, { x: o.x, y: o.y }); popGet('coin', 'Gold coin', o.x, o.y, true); } else if (!quiet) burst(c.hx, c.hy, '#ffd84a', 6, 60, 0.5); } });
     ty = o.pk; o.pk = null;
     if (ty && !quiet) {
       if (byOpp && !why && G.oppBy) aiPkChoose(G.oppBy, ty, null, o.x, o.y);
-      else pkAdd(o.x, o.y, ty, ++L.pkN, true, true, direct);
+      else if (direct) (G.pkQ || (G.pkQ = [])).push({ ty: ty, x: o.x, y: o.y, p: pkIdx() });
+      else pkAdd(o.x, o.y, ty, ++L.pkN, true, false, false);
     }
   }
   function breakObstacle0(o, quiet, why) {
@@ -2073,6 +2078,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (G.resetKind === 'nest' && G.birdAway && !MP.on) { restartHole(); return; }
     var b = G.ball, k = G.resetKind, to = k === 'water' ? G.safe : ((k === 'pit' || k === 'eaten' || k === 'killed') ? G.tee : ((G.birdAway && MP.on) ? G.tee : (G.drop || G.tee)));
     b.x = to.x; b.y = to.y; b.vx = 0; b.vy = 0; b.hidden = false; G.settleT = 0;
+    if (G.missGo && !MP.on) { G.missGo = false; G.strokes++; updateHUD(); }
     if (k === 'nest') { G.landT = 0.3; burst(b.x, b.y, '#d8c9a0', 8, 50, 0.4); }
     if (resumeAim()) { G.safe = { x: b.x, y: b.y }; return; }
     if (MP.on) { shotDone('stop'); return; }
@@ -3130,7 +3136,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     }
     if (G.state === 'reset' && G.resetKind === 'pit') { var fk = Math.min(1, G.fallT / 0.4); s = 1 - 0.9 * fk * fk; }
     if (G.landT > 0) s = 1 + 0.5 * (G.landT / 0.3);
-    if (G.air) { var ak = Math.min(1, G.air.t / G.air.dur); s *= G.air.kind === 'launch' ? 1 + 5 * ak : 1 + G.air.arc * Math.sin(ak * Math.PI); }
+    if (G.air) { var ak = Math.min(1, G.air.t / G.air.dur); s *= G.air.kind === 'launch' ? 1 + 5 * ak : G.air.kind === 'abduct' ? Math.max(0.15, 1 - 0.85 * ak) : 1 + G.air.arc * Math.sin(ak * Math.PI); }
     if (G.spring) { var sk = G.spring.t / 0.4, so = Math.sin(sk * Math.PI) * 18 * (1 - sk * 0.3); bx += G.spring.dx * so; by += G.spring.dy * so; }
     ctx.fillStyle = 'rgba(0,0,0,0.3)';
     ctx.beginPath(); ctx.ellipse(bx + 1.5 * s, by + 2.5 * s, R * s, R * 0.8 * s, 0, 0, 6.2832); ctx.fill();
@@ -3875,7 +3881,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   }
   /* who can still shoot this hole: not out, not holed, shots left, and (once someone has potted) a match shot left */
   function canPlay(M, i, lim) { return !MP.out[i] && !M.holed[i] && M.strokes[i] < lim; }
-  function nextPlayer(M, from, lim) { var k, j; for (k = 1; k <= MP.n; k++) { j = (from + k) % MP.n; if (canPlay(M, j, lim)) return j; } return -1; }
+  function nextPlayer(M, from, lim) { var k, j; for (k = 1; k <= MP.n; k++) { j = (from + k) % MP.n; if (canPlay(M, j, lim)) { if (j !== from && M.skip && M.skip[j]) { M.skip[j] = false; continue; } return j; } } return -1; }
   /* the player who just shot decides what happens next and tells everyone */
   function mpEndShot(holed) {
     var me = MP.me, M = MP.M, lim = G.L.limit, res = null, j, nx;
@@ -3893,6 +3899,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       if (M.first < 0) { M.first = j; M.rp[j] += 2; for (nx = 0; nx < MP.n; nx++) if (nx !== j && !M.holed[nx]) M.gr[nx] = Math.max(0, Math.min(3, lim - M.strokes[nx])); }
       else M.rp[j] += 1;
     }
+    if (G.missGo) { G.missGo = false; (M.skip || (M.skip = []))[me] = true; }
     nx = nextPlayer(M, me, lim);
     if (nx < 0) res = 'end'; else M.turn = nx;
     PL[me].safe = { x: G.safe.x, y: G.safe.y }; PL[me].snare = G.snare ? G.snare.seed : -1;
@@ -5625,7 +5632,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (fx === 'zap') {
       burst(b.x, b.y, '#fff7a8', 22, 220, 0.8); burst(b.x, b.y, '#ffffff', 12, 140, 0.6); burst(b.x, b.y, '#ff9b3a', 14, 190, 0.8);
       HZFX.push({ k: 'ring', x: b.x, y: b.y, t: 0, life: 0.6, col: '255,240,140' }); sfx.boom();
-    } else if (fx === 'squash') { burst(b.x, b.y, '#ff6a5a', 14, 150, 0.7); burst(b.x, b.y, '#ffffff', 8, 100, 0.5); sfx.splat(); }
+    } else if (fx === 'abduct') { burst(b.x, b.y, '#7dffb0', 22, 140, 0.9); burst(b.x, b.y, '#ffffff', 10, 90, 0.6); HZFX.push({ k: 'ring', x: b.x, y: b.y, t: 0, life: 0.7, col: '125,255,176' }); sfx.ufo(); }
+    else if (fx === 'squash') { burst(b.x, b.y, '#ff6a5a', 14, 150, 0.7); burst(b.x, b.y, '#ffffff', 8, 100, 0.5); sfx.splat(); }
     else if (fx === 'wave') { burst(b.x, b.y, '#ffffff', 18, 160, 0.9); burst(b.x, b.y, '#bfeaff', 22, 120, 0.9); burst(b.x, b.y, '#4f9fe0', 14, 90, 0.7); HZFX.push({ k: 'ring', x: b.x, y: b.y, t: 0, life: 0.7, col: '200,235,255' }); sfx.splash(); setTimeout(sfx.splash, 120); }
     else if (fx === 'sand') { burst(b.x, b.y, '#e6cf96', 16, 90, 0.8); burst(b.x, b.y, '#c9ae6e', 10, 60, 0.7); sfx.snap(); sfx.dig(); }
     else { burst(b.x, b.y, '#ffb36a', 14, 140, 0.7); sfx.splat(); }
@@ -5642,6 +5650,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (a.hold > 0) { a.hold -= dt; return; }
     a.t += dt; k = Math.min(1, a.t / a.dur);
     b.x = a.sx + (a.ex - a.sx) * k; b.y = a.sy + (a.ey - a.sy) * k;
+    if (a.kind === 'abduct' && Math.random() < dt * 40) burst(b.x + (Math.random() - 0.5) * 16, b.y + 8, '#7dffb0', 1, 30, 0.5);
     if (Math.random() < dt * 30) burst(b.x, b.y, a.kind === 'launch' ? '#ffd27a' : '#ffffff', 1, 20, 0.4);
     if (k >= 1) {
       G.air = null; G.hzCd = G.time + 1.2;
@@ -5874,7 +5883,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (!hz.lanes.length) return;
     for (i = G.obs.length - 1; i >= 0; i--) {
       o = G.obs[i];
-      if (!isAnimal(o) || o.fly || o.kind === 'bat') continue;
+      if (!isAnimal(o) || o.fly) continue;
       rr = o.r * 0.7;
       for (j = 0; j < hz.lanes.length; j++) {
         lane = hz.lanes[j];
@@ -6050,7 +6059,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     o.x = f.cx + Math.cos(f.a + f.off) * 8 + (Math.random() - 0.5) * 2; o.y = f.cy + Math.sin(f.a + f.off) * 8 + (Math.random() - 0.5) * 2;
     o.face = f.a + f.off + Math.PI + Math.sin(f.t * 22) * 0.5; o.hd = o.face; o.vx = 0; o.vy = 0; o.pause = 0;
     if (f.n > 0.14) { f.n = 0; burst(f.cx, f.cy, Math.random() < 0.5 ? '#f2e6c8' : '#bfa57a', 3, 70, 0.45); if (Math.random() < 0.18 && sfx.catfight2) sfx.catfight2(); }
-    if (f.t >= f.dur) { o.fight = null; o.chase = false; o.boredUntil = G.time + 10; o.cd = o.boredUntil; o.hits = 0; o.pause = 0.6; }
+    if (f.t >= f.dur) { o.fight = null; o.chase = false; o.boredUntil = G.time + (spc() ? 4 : 10); o.cd = o.boredUntil; o.hits = 0; o.pause = 0.6; }
     return true;
   }
   function catPlay(o, dt) {
@@ -6063,10 +6072,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (ghostOn()) ok = false;
     if (p && (!ok || Math.hypot(p.x - o.x, p.y - o.y) < Math.hypot(b.x - o.x, b.y - o.y))) { b = p; useOpp = true; ok = true; }
     if (!ok) return false;
+    var SP = spc();   /* space cats see further, give up later and stay interested longer */
     dx = b.x - o.x; dy = b.y - o.y; d = Math.hypot(dx, dy);
-    if (d > (o.chase ? 240 : 175) || Math.hypot(b.vx || 0, b.vy || 0) > 170 || !clearLine(o.x, o.y, b.x, b.y)) { if (o.chase) { o.chase = false; o.boredUntil = G.time + 3 + Math.random() * 3; } return false; }
+    if (d > (o.chase ? 240 : 175) * (SP ? 1.8 : 1) || Math.hypot(b.vx || 0, b.vy || 0) > (SP ? 260 : 170) || !clearLine(o.x, o.y, b.x, b.y)) { if (o.chase) { o.chase = false; o.boredUntil = G.time + (SP ? 1 : 3) + Math.random() * (SP ? 1.5 : 3); } return false; }
     o.chase = true;
-    if (d < 130) for (i = 0; i < G.obs.length; i++) {
+    if (d < 130 * (SP ? 1.4 : 1)) for (i = 0; i < G.obs.length; i++) {
       q = G.obs[i];
       if (q === o || q.kind !== 'cat' || q.fight || q.fly || G.time < (q.boredUntil || 0) || Math.hypot(q.x - o.x, q.y - o.y) > 58 || Math.hypot(q.x - b.x, q.y - b.y) > 200) continue;
       catFightStart(o, q, b); return true;
@@ -6077,7 +6087,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       a += (Math.random() - 0.5) * 1.8; imp = 150 + Math.random() * 190;
       b.vx = (b.vx || 0) + Math.cos(a) * imp; b.vy = (b.vy || 0) + Math.sin(a) * imp; o.swatT = G.time; o.cd = G.time + 1.5 + Math.random() * 1.6; o.pause = 0.6; o.vx = 0; o.vy = 0;
       o.hits = (o.hits || 0) + 1;
-      if (o.hits >= 5) { o.hits = 0; o.chase = false; o.boredUntil = G.time + 7; o.cd = o.boredUntil; if (!useOpp) toast('The cat lost interest in the ball.', 1.8); }
+      if (o.hits >= (SP ? 11 : 5)) { o.hits = 0; o.chase = false; o.boredUntil = G.time + (SP ? 3 : 7); o.cd = o.boredUntil; if (!useOpp) toast('The cat lost interest in the ball.', 1.8); }
       if (MP.lbs && useOpp && !b.local) lbsKick(b, Math.cos(a) * imp, Math.sin(a) * imp);
       sfx.swat();
       return true;
@@ -6660,7 +6670,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.95; p.vy *= 0.95;
       if (p.life <= 0) G.particles.splice(i, 1);
     }
-    if (G.stickBy && G.state !== 'roll') G.stickBy = null;
+    if (G.stickBy && G.state !== 'roll' && G.state !== 'aim') G.stickBy = null;
     if (watching()) { mirrorStep(dt); }
     else if (G.state === 'roll' && G.air) { stepAir(dt); }
     else if (G.state === 'roll' && G.stickBy) { stickStep(dt); }
@@ -6684,6 +6694,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       }
     } else if (G.state === 'aim' && !G.ball.hidden) {
       var acc2 = dt;
+      if (G.stickBy) { stickStep(dt); acc2 = 0; }
       while (acc2 > 1e-6) {
         var h2 = Math.min(SUB, acc2); acc2 -= h2;
         var r2 = physics(h2);
@@ -6807,10 +6818,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (pk) { pk.skip = pk.skip || {}; if (pk.skip[p.idx]) return; pk.skip[p.idx] = true; }
     if (take) {
       if (pk) { id = pk.id; pkTake(pk, p.idx, false); }
-      else { id = -1; burst(x, y, PKCOL[ty], 16, 120, 0.8); sfx.pick(); pkApply(ty, p.idx, false); }
+      else { id = -1; burst(x, y, PKCOL[ty], 16, 120, 0.8); sfx.pick(); popGet(ty, PKNAME[ty], x, y, false); pkApply(ty, p.idx, false); }
       if (MP.on) mpSend({ t: 'hz', k: 'pkx', id: id, ty: ty, p: p.idx });
     } else if (!pk) {
-      pkAdd(x, y, ty, ++L.pkN, true, true, false);
+      pkAdd(x, y, ty, ++L.pkN, true, false, false);
       L.pk[L.pk.length - 1].skip = {}; L.pk[L.pk.length - 1].skip[p.idx] = true;
     }
   }
@@ -6824,7 +6835,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var L = G.L, i = L.pk ? L.pk.indexOf(pk) : -1;
     if (i < 0) return;
     L.pk.splice(i, 1);
-    burst(pk.x, pk.y, PKCOL[pk.ty], 16, 120, 0.8); sfx.pick();
+    burst(pk.x, pk.y, PKCOL[pk.ty], 16, 120, 0.8); sfx.pick(); popGet(pk.ty, PKNAME[pk.ty], pk.x, pk.y, !!local);
     pkApply(pk.ty, p, local);
     if (local && MP.on) mpSend({ t: 'hz', k: 'pkx', id: pk.id, ty: pk.ty, p: p });
   }
@@ -6882,7 +6893,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var b = G.ball, L = G.L, an;
     if (!L) return;
     if (ty === 'nuke') cineStart('nuke', 6, 1.5, function () { return L.hole; });
-    else if (ty === 'ufo') cineStart('ufo', 3.4, 1.7, function () { return G.ball; });
+    else if (ty === 'ufo') cineStart('ufo', 5.4, 1.7, function () { return G.ball; });
     else if (ty === 'hole') cineStart('hole', 3.8, 1.7, function () { return L.hole; });
     else if (ty === 'pork' && spc()) cineStart('alien', 2.8, 2.2, function () { return G.ball; }, [{ t: 0.9, fn: function () { if (G.alienPend) { alienSpawn(G.ball.x, G.ball.y, G.alienPend); G.alienPend = 0; } } }]);
     else if (ty === 'pork') {
@@ -6920,7 +6931,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
           spot = { x: x, y: y };
         }
         if (!spot) spot = { x: b.x, y: b.y };
-        startAir('ufo', spot.x, spot.y, 1.9, { arc: 0.7 }); G.air.hold = 1.0; G.ufo = { t: 0, dur: 2.9 };
+        /* the aliens arrive, have a chat, then either help the ball to the flag or abduct it */
+        var ab = Math.random() < 0.35, TL = 0.95, lines = ['Beep! A lost ball.', 'Shall we help it?'].concat(ab ? ['Or study it...', 'Abduct it! Yes!'] : ['It looks lost. Yes!', 'To the flag!']), H = 1.0 + TL * lines.length;
+        if (ab) {
+          startAir('abduct', b.x, b.y - 40, 1.3, { arc: 0, kill: (MP.on ? 'Abducted by aliens! You miss your next go.' : 'Abducted by aliens! That costs you a go.'), fx: 'abduct' }); G.air.hold = H;
+          G.ufo = { t: 0, dur: H + 1.4, lines: lines, tl: TL, ab: true, px: b.x, py: b.y }; G.missGo = true;
+        } else { startAir('ufo', spot.x, spot.y, 1.9, { arc: 0.7 }); G.air.hold = H; G.ufo = { t: 0, dur: H + 1.9 + 1.0, lines: lines, tl: TL, ab: false, px: b.x, py: b.y }; }
       } else G.ufo = { t: 0, dur: 2.9 };
     }
     else if (ty === 'nuke' && spc()) { G.nuke = { t: 0, done: false, ufo: true }; pkToast(local, p, 'UFO bomb! A UFO blasts the hole wide open and sucks everything in.', 'called in a UFO!'); sfx.ufo(); }
@@ -7047,7 +7063,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function pkUpdate(dt) {
     var L = G.L, b = G.ball, i, o, pk, an, d, t;
     if (!L) return;
-    while (G.pkQ && G.pkQ.length) { pk = G.pkQ.shift(); burst(pk.x, pk.y, PKCOL[pk.ty], 16, 120, 0.8); sfx.pick(); pkApply(pk.ty, pk.p, true); if (MP.on) mpSend({ t: 'hz', k: 'pkx', id: -1, ty: pk.ty, p: pk.p }); }
+    while (G.pkQ && G.pkQ.length) { pk = G.pkQ.shift(); burst(pk.x, pk.y, PKCOL[pk.ty], 16, 120, 0.8); sfx.pick(); popGet(pk.ty, PKNAME[pk.ty], pk.x, pk.y, true); pkApply(pk.ty, pk.p, true); if (MP.on) mpSend({ t: 'hz', k: 'pkx', id: -1, ty: pk.ty, p: pk.p }); }
     if (G.state === 'aim' || G.state === 'place') { if (!watching()) { G.zap = G.mow = false; if (G.state === 'place') G.ghost = pkW(poisIdx()).g > 0; } }
     if (!watching()) for (i = G.obs.length - 1; i >= 0; i--) { o = G.obs[i]; if (o.dieAt && G.time >= o.dieAt && !o.fly) { o.dieAt = 0; breakObstacle(o, false, 'run'); } }
     if (G.ufo) { G.ufo.t += dt; if (G.ufo.t > G.ufo.dur + 0.7) G.ufo = null; }
@@ -7181,7 +7197,28 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     G.pkWait = true;
     el.style.left = Math.max(70, Math.min(window.innerWidth - 70, sx)) + 'px'; el.style.top = Math.max(60, sy) + 'px'; el.style.display = 'block';
   }
+  /* little 'you got this' tag that floats over the ball when an item is collected */
+  function popGet(ty, name, x, y, follow) { (G.pops || (G.pops = [])).push({ ty: ty, name: name, x: x, y: y, t0: G.time, follow: !!follow }); if (G.pops.length > 8) G.pops.shift(); }
+  function popDraw(t) {
+    var i, p, k, a, px, py, w, b = G.ball;
+    if (!G.pops) return;
+    for (i = G.pops.length - 1; i >= 0; i--) {
+      p = G.pops[i]; k = (G.time - p.t0) / 2.0;
+      if (k >= 1 || k < 0) { G.pops.splice(i, 1); continue; }
+      px = p.follow && b && !b.hidden ? b.x : p.x; py = (p.follow && b && !b.hidden ? b.y : p.y) - 30 - 16 * (1 - Math.pow(1 - Math.min(1, k * 3), 3));
+      a = k < 0.75 ? 1 : (1 - k) / 0.25;
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(px, py);
+      ctx.font = '700 11px system-ui,sans-serif'; w = ctx.measureText(p.name).width + 34;
+      ctx.fillStyle = 'rgba(16,24,20,0.88)'; ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1;
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(-w / 2, -12, w, 24, 12); else ctx.rect(-w / 2, -12, w, 24); ctx.fill(); ctx.stroke();
+      if (p.ty === 'coin') { ctx.fillStyle = '#ffd84a'; ctx.strokeStyle = '#a8790a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(-w / 2 + 14, 0, 7, 0, 6.2832); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#a8790a'; ctx.fillRect(-w / 2 + 13, -3.5, 2, 7); }
+      else pkIcon(p.ty, -w / 2 + 14, 0, t, 0.62);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(p.name, -w / 2 + 27, 1);
+      ctx.restore();
+    }
+  }
   function pkDrawItems(t) {
+    try { popDraw(t); } catch (e) {}
     try { pkPromptUpdate(); } catch (e) {}
     var L = G.L, i, pk, bob;
     if (!L.pk) return;
@@ -7381,16 +7418,34 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function pkDrawOver(t) {
     var L = G.L, b = G.ball, h = L.hole, u = G.ufo, nk = G.nuke, k, x, y, i, e;
     metDraw(t); cineDraw(); alienDraw(t); if (G.vac) vacDraw(t);
-    if (u && !b.hidden) {
+    if (u && !b.hidden && !(u.ab && G.air)) { u.px = b.x; u.py = b.y; }
+    if (u && (!b.hidden || (u.ab && u.t < u.dur + 0.7))) {
+      var gx = u.ab && u.px !== undefined ? u.px : b.x, gy = u.ab && u.py !== undefined ? u.py : b.y;
       var ph = Math.min(1, u.t / 1.0), alt = 46, ux, uy;
-      if (u.t < 1.0) { e = 1 - Math.pow(1 - ph, 3); ux = b.x + 260 * (1 - e); uy = b.y - alt - 200 * (1 - e); }
-      else if (u.t < u.dur) { ux = b.x; uy = b.y - alt; }
-      else { k = (u.t - u.dur) / 0.7; ux = b.x + 300 * k; uy = b.y - alt - 220 * k; }
-      if (u.t > 0.5 && u.t < u.dur) { var bm = ctx.createLinearGradient(0, uy, 0, b.y + 10); bm.addColorStop(0, 'rgba(120,255,170,0.6)'); bm.addColorStop(1, 'rgba(120,255,170,0.12)'); ctx.fillStyle = bm; ctx.beginPath(); ctx.moveTo(ux - 8, uy + 6); ctx.lineTo(ux + 8, uy + 6); ctx.lineTo(b.x + 22, b.y + 10); ctx.lineTo(b.x - 22, b.y + 10); ctx.closePath(); ctx.fill(); }
-      ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(ux, b.y + 12, 24, 7, 0, 0, 6.2832); ctx.fill();
+      if (u.t < 1.0) { e = 1 - Math.pow(1 - ph, 3); ux = gx + 260 * (1 - e); uy = gy - alt - 200 * (1 - e); }
+      else if (u.t < u.dur) { ux = gx; uy = gy - alt; }
+      else { k = (u.t - u.dur) / 0.7; ux = gx + 300 * k; uy = gy - alt - 220 * k; }
+      if (u.t > 0.5 && u.t < u.dur) { var bm = ctx.createLinearGradient(0, uy, 0, gy + 10); bm.addColorStop(0, 'rgba(120,255,170,0.6)'); bm.addColorStop(1, 'rgba(120,255,170,0.12)'); ctx.fillStyle = bm; ctx.beginPath(); ctx.moveTo(ux - 8, uy + 6); ctx.lineTo(ux + 8, uy + 6); ctx.lineTo(gx + 22, gy + 10); ctx.lineTo(gx - 22, gy + 10); ctx.closePath(); ctx.fill(); }
+      ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(ux, gy + 12, 24, 7, 0, 0, 6.2832); ctx.fill();
       ctx.fillStyle = '#9fe8c0'; ctx.beginPath(); ctx.arc(ux, uy - 3, 11, Math.PI, 0); ctx.fill();
+      if (u.lines) { /* two little aliens peek out of the dome */
+        ctx.strokeStyle = '#1f6a2e'; ctx.lineWidth = 1;
+        [-4.5, 4.5].forEach(function (dx, ai) { var bob = Math.sin(t * 9 + ai * 2) * 0.8; ctx.fillStyle = '#58c46a'; ctx.beginPath(); ctx.ellipse(ux + dx, uy - 4 + bob, 3.2, 4.2, 0, 0, 6.2832); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#10301a'; ctx.beginPath(); ctx.arc(ux + dx - 1, uy - 5 + bob, 0.8, 0, 6.2832); ctx.arc(ux + dx + 1, uy - 5 + bob, 0.8, 0, 6.2832); ctx.fill(); });
+      }
       ctx.fillStyle = '#8d96b8'; ctx.strokeStyle = '#2a3050'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(ux, uy + 2, 26, 8, 0, 0, 6.2832); ctx.fill(); ctx.stroke();
       for (i = -2; i <= 2; i++) { ctx.fillStyle = Math.sin(t * 8 + i) > 0 ? '#ffe27a' : '#7dffb0'; ctx.beginPath(); ctx.arc(ux + i * 8, uy + 3, 1.7, 0, 6.2832); ctx.fill(); }
+      if (u.lines && u.t >= 1.0) {
+        var li = Math.floor((u.t - 1.0) / u.tl);
+        if (li >= 0 && li < u.lines.length) {
+          var side = li % 2 ? 1 : -1, tx = u.lines[li], tw, bxx = ux + side * 34, byy = uy - 34;
+          ctx.save(); ctx.font = '700 11px system-ui,sans-serif'; tw = ctx.measureText(tx).width + 16;
+          ctx.fillStyle = 'rgba(255,255,255,0.96)'; ctx.strokeStyle = '#2a3050'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bxx - tw / 2, byy - 11, tw, 22, 8); else ctx.rect(bxx - tw / 2, byy - 11, tw, 22); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(bxx - side * 8 - 4, byy + 10); ctx.lineTo(ux + side * 4.5, uy - 9); ctx.lineTo(bxx - side * 8 + 5, byy + 10); ctx.closePath(); ctx.fillStyle = 'rgba(255,255,255,0.96)'; ctx.fill();
+          ctx.fillStyle = '#1b2236'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(tx, bxx, byy + 1);
+          ctx.restore();
+        }
+      }
     }
     if (nk && nk.ufo) ufoBombDraw(nk, h, t);
     else if (nk) {
@@ -7551,7 +7606,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     ['🥩', 'Pork chop', 'Every animal gets a skull over its head and goes hunting. They eat each other and any ball they spot. The last animal eats itself. One use.'],
     ['🚜', 'Lawnmower', 'Your next 3 shots cut through long grass and leave a mown trail everyone can use.'],
     ['🔁', 'Stacking', 'Pick up Lightning, Ghost or the Lawnmower again while it is still active and it doubles: twice the shots, and Lightning also gets twice the power and reach (and changes colour: purple, then red).'],
-    ['🌌', 'Space levels', 'No wind, storms or friction worries: the ball glides. There are no animals, but space cats in helmets float about, swat at a ball that comes close and bump it if they drift into it. Holes are open hatches and the last one is the UFO home. Coins are worth double. Pickups change in space:'],
+    ['🌌', 'Space levels', 'No wind, storms or friction worries: the ball glides. There are no animals, but space cats in helmets float about, spot a ball from further away than ordinary cats, keep swatting for longer, swat at a ball that comes close and bump it if they drift into it. Holes are open hatches and the last one is the UFO home. Coins are worth double. Pickups change in space:'],
     ['⭐', 'Neutron star', 'Space version of Lightning. Your ball turns into a fast blue star that blasts anything near it.'],
     ['🚀', 'Rocket', 'Space version of the Lawnmower. Your ball speeds up and obliterates any animal or ball it hits. Yours is fine.'],
     ['🥚', 'Alien egg', 'Space version of the Pork chop. It hatches little aliens that kill any animal or ball they see.'],
@@ -7585,7 +7640,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       }).join('');
     }
     if (t === 'animals') { return guideRows(Object.keys(GUIDE_ANIMALS).map(function (k) { return GUIDE_ANIMALS[k]; })); }
-    if (t === 'pickups') return guideRows([['📦', 'Crates', 'Gold coins are hidden in crates, and some crates hold a pickup. Smash it and a little prompt lets you take the pickup or leave it. If an animal or another ball breaks it instead, the contents spill out for anyone to grab.']], true) + '<hr style="border:0;border-top:1px solid var(--line, rgba(128,128,128,0.35));margin:10px 0">' + guideRows(GUIDE_PICKUPS, true);
+    if (t === 'pickups') return guideRows([['📦', 'Crates', 'Gold coins are hidden in crates, and some crates hold a pickup. Smash it and you collect the pickup straight away (a little tag shows what you got). If an animal or another ball breaks it instead, the contents spill out for anyone to grab.']], true) + '<hr style="border:0;border-top:1px solid var(--line, rgba(128,128,128,0.35));margin:10px 0">' + guideRows(GUIDE_PICKUPS, true);
     if (t === 'hazards') return guideRows(GUIDE_HAZARDS.filter(function (r) { return r[2].indexOf('See the') !== 0; }));
     return guideRows(GUIDE_RULES);
   }
