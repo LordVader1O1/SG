@@ -1585,13 +1585,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (DISCO.next < now - 0.2 || DISCO.next > now + 2) { DISCO.next = now + 0.06; DISCO.step = 0; }
     while (DISCO.next < now + 0.25) {
       d = DISCO.next - now; st = DISCO.step % 16; bar = Math.floor(DISCO.step / 16) % 4; ch = DCH[bar];
-      if (st % 4 === 0) vox({ f: [[0, 160], [0.1, 44]], type: 'sine', dur: 0.2, g: 0.5, att: 0.002, rel: 0.12, delay: d, bus: 'music' });
-      if (st === 4 || st === 12) vox({ noise: 0.9, dur: 0.12, g: 0.16, att: 0.002, rel: 0.09, delay: d, bus: 'music' });
-      if (st % 4 === 2) vox({ noise: 0.6, dur: 0.07, g: 0.09, att: 0.002, rel: 0.05, delay: d, bus: 'music' });
-      else if (st % 2 === 1) vox({ noise: 0.4, dur: 0.03, g: 0.03, att: 0.001, rel: 0.02, delay: d, bus: 'music' });
-      if (st % 2 === 0) { var bn = DBS[bar] + ((st / 2) % 2 ? 12 : 0); vox({ f: [[0, mf(bn)]], type: 'sawtooth', dur: 0.2, g: 0.15, att: 0.004, rel: 0.1, delay: d, bus: 'music' }); }
-      if (st === 3 || st === 6 || st === 11 || st === 14) for (i = 0; i < 3; i++) vox({ f: [[0, mf(ch[i] + 12)]], type: 'square', dur: 0.12, g: 0.03, att: 0.003, rel: 0.07, delay: d, bus: 'music' });
-      if (st % 2 === 0 || st === 15) { ld = DLD[(DISCO.step >> 1) % DLD.length]; vox({ f: [[0, mf(69 + ld + (bar === 1 ? -4 : bar === 2 ? -9 : bar === 3 ? -2 : 0))]], type: 'triangle', dur: 0.14, g: 0.055, att: 0.004, rel: 0.09, delay: d, bus: 'music' }); }
+      if (st % 4 === 0) vox({ f: [[0, 160], [0.1, 44]], type: 'sine', dur: 0.2, g: 0.5, att: 0.002, rel: 0.12, delay: d, bus: 'sfx' });
+      if (st === 4 || st === 12) vox({ noise: 0.9, dur: 0.12, g: 0.16, att: 0.002, rel: 0.09, delay: d, bus: 'sfx' });
+      if (st % 4 === 2) vox({ noise: 0.6, dur: 0.07, g: 0.09, att: 0.002, rel: 0.05, delay: d, bus: 'sfx' });
+      else if (st % 2 === 1) vox({ noise: 0.4, dur: 0.03, g: 0.03, att: 0.001, rel: 0.02, delay: d, bus: 'sfx' });
+      if (st % 2 === 0) { var bn = DBS[bar] + ((st / 2) % 2 ? 12 : 0); vox({ f: [[0, mf(bn)]], type: 'sawtooth', dur: 0.2, g: 0.15, att: 0.004, rel: 0.1, delay: d, bus: 'sfx' }); }
+      if (st === 3 || st === 6 || st === 11 || st === 14) for (i = 0; i < 3; i++) vox({ f: [[0, mf(ch[i] + 12)]], type: 'square', dur: 0.12, g: 0.03, att: 0.003, rel: 0.07, delay: d, bus: 'sfx' });
+      if (st % 2 === 0 || st === 15) { ld = DLD[(DISCO.step >> 1) % DLD.length]; vox({ f: [[0, mf(69 + ld + (bar === 1 ? -4 : bar === 2 ? -9 : bar === 3 ? -2 : 0))]], type: 'triangle', dur: 0.14, g: 0.055, att: 0.004, rel: 0.09, delay: d, bus: 'sfx' }); }
       DISCO.next += sd; DISCO.step++;
     }
   }
@@ -1600,7 +1600,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function raveSrc() {
     var a = [], j, w, q, M = MP.M;
     if (!G.ball) return a;
-    if (MP.on) { for (j = 0; j < MP.n; j++) { if (!PL[j] || MP.out[j] || (M && M.holed && M.holed[j])) continue; w = pkW(j); if (j === MP.turn ? (G.rave || w.r > 0) : w.r > 0) { q = j === MP.turn ? G.ball : PL[j]; if (!q.hidden) a.push(q); } } }
+    if (MP.on) { for (j = 0; j < MP.n; j++) { if (!PL[j] || MP.out[j] || (M && M.holed && M.holed[j])) continue; w = pkW(j); if (j === MP.turn ? (G.rave || w.r > 0) : w.r > 0) { q = j === MP.turn ? G.ball : PL[j]; if (!q.hidden && !q.sunk) a.push(q); } } }
     else if ((G.rave || pkW(0).r > 0) && !G.ball.hidden) a.push(G.ball);
     return a;
   }
@@ -1829,9 +1829,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var crW = Math.max(clamp(Math.round(fl.length / 60), 5, 11), (L.goldN | 0) + 1), crN = list.filter(function (q) { return q.kind === 'crate'; }).length;
     tries = 0; while (crN < crW && tries < 500) { tries++; if (tryKind('crate')) crN++; }
     var spaceL = L.bio.id === 'space';
-    if (spaceL) { list = list.filter(function (q) { return !isAnimal(q); }); L.catN = (L.gw * L.gh >= 560 ? 2 : 1) + (RNG() < 0.5 ? 1 : 0); }
+    if (spaceL) { list = list.filter(function (q) { return !isAnimal(q); }); L.catN = L.gw * L.gh >= 560 ? 2 : 1; }
     tries = 0; var cn = 0;
-    while (cn < Math.min(L.catN || 0, L.gw * L.gh >= 560 ? 3 : 2) && tries < 300) { tries++; if (tryKind('cat')) cn++; }
+    while (cn < Math.min(L.catN || 0, L.gw * L.gh >= 560 ? 2 : 1) && tries < 300) { tries++; if (tryKind('cat')) cn++; }
     RNG = Math.random;
     return list;
   }
@@ -1839,7 +1839,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   var TERR = [{ drag: 0.45, fr: 22 }, { drag: 2.5, fr: 105 }, { drag: 3.6, fr: 130 }, { drag: 0.22, fr: 5 }];
 
   /* Neutron star + Rocket together: a blazing ball of death that homes in on the hole, blasting through walls and everything else */
-  function superOn() { return spc() && G.zap && G.mow && G.state === 'roll' && !!G.ball && !G.ball.hidden; }
+  function superOn() { return G.zap && (spc() ? G.mow : (G.zapLv || 1) >= 2) && G.state === 'roll' && !!G.ball && !G.ball.hidden; }   /* space: Neutron star + Rocket. Elsewhere: Lightning picked up twice */
   function superSteer(h) {
     var b = G.ball, hx = G.L.hole.x - b.x, hy = G.L.hole.y - b.y, hd = Math.hypot(hx, hy) || 1, sp = Math.hypot(b.vx, b.vy), ux, uy, k = Math.min(1, h * 4), nx, ny, nl;
     sp = Math.min(Math.max(sp, 420), 560); ux = sp > 0 && (b.vx || b.vy) ? b.vx / Math.hypot(b.vx, b.vy) : hx / hd; uy = (b.vx || b.vy) ? b.vy / Math.hypot(b.vx, b.vy) : hy / hd;
@@ -2069,6 +2069,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       return;
     }
     if (r === 'stop') {
+      if (MP.pendDone) return;   /* the shot is already over and we are only waiting for the other balls to settle: do not hand the shooter a second shot */
       if (resumeAim()) return;
       if (MP.on) { shotDone('stop'); return; }
       settleShot();
@@ -2331,7 +2332,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
 
   /* ---------- overlays ---------- */
-  var VERSION = 'Version 116';
+  var VERSION = 'Version 117';
   function setOverlay(html) {
     overlay.innerHTML = html + '<div class="ver corner">' + VERSION + '</div>';
     overlay.hidden = false;
@@ -3786,7 +3787,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   }
   /* a waiting ball that is knocked into the hole is potted: it counts as that player holing out */
   function oppSink(p) {
-    p.sunk = true; p.x = G.L.hole.x; p.y = G.L.hole.y; p.vx = 0; p.vy = 0; p.rx = p.x; p.ry = p.y;
+    p.sunk = true; p.x = G.L.hole.x; p.y = G.L.hole.y; p.vx = 0; p.vy = 0; p.rx = p.x; p.ry = p.y; p.rave = false; if (pkW(p.idx).r > 0) pkW(p.idx).r = 0;   /* a potted ball takes its headphones off */
     burst(p.x, p.y, '#ffffff', 14, 110, 0.7); sfx.sink();
     toast(pname(p.idx) + ' was knocked into the hole!', 2.6);
   }
@@ -3961,9 +3962,41 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       for (z = 0; z < L.zones.length; z++) { if (L.zones[z].type === 'pit' && Math.hypot(p.x - (L.zones[z].x + L.zones[z].w / 2), p.y - (L.zones[z].y + L.zones[z].h / 2)) < L.zones[z].w / 2) { oppHome(p, 'A ball fell down a pit and went back to its start.'); return; } }
     }
     if (inWall(p)) settleBall(p);
+    oppCoin(p);
     if (Math.hypot(p.vx, p.vy) > (spc() ? SPC_STOP : STOP)) p.busyT = (p.busyT || 0) + dt; else p.busyT = 0;
   }
   var a2 = 0;
+  /* a waiting ball that is knocked over a coin picks it up for its own player */
+  function oppCoin(p) {
+    var cs = G.L && G.L.coins, M = MP.M, i, c, q, cv, j = p.idx;
+    if (!cs || !MP.on || !M || p.sunk || p.air || MP.lbs || j === undefined || !M.rp) return;
+    for (i = 0; i < cs.length; i++) {
+      c = cs[i]; if (c.got || c.crate) continue;
+      q = coinPos(c, G.time); if (Math.hypot(p.x - q.x, p.y - q.y) > (c.type === 'glow' ? 24 : 18)) continue;
+      coinTake(c, q); cv = (c.type === 'glow' ? 2 : 1) * (G.L.bio.id === 'space' ? 2 : 1);
+      M.rp[j] += cv; if (c.type === 'glow') { M.cw[j]++; if (M.strokes[j] > 0) M.strokes[j]--; else M.bk[j] = (M.bk[j] | 0) + 1; } else M.cg[j]++;
+      mpSend({ t: 'hz', k: 'coin', i: i }); oppSay(pname(j) + ' picked up a ' + (c.type === 'glow' ? 'glowing' : 'gold') + ' coin! +' + cv, 2);
+    }
+  }
+  /* the shooter's ball is checked against waiting balls and space cats every physics step, so a fast ball cannot slip through them between frames */
+  function rollHits() {
+    var b = G.ball, a, i, p, dx, dy, d, nx, ny, vn, J, ov;
+    if (!b || b.hidden || G.air || G.state !== 'roll') return;
+    if (spc()) spaceCatBump();
+    if (!MP.on || MP.lbs || watching()) return;
+    a = oppBalls();
+    for (i = 0; i < a.length; i++) {
+      p = a[i]; if (p.air || p.sunk) continue;
+      dx = p.x - b.x; dy = p.y - b.y; d = Math.hypot(dx, dy);
+      if (d >= 2 * R || d < 0.01) continue;
+      nx = dx / d; ny = dy / d; vn = ((b.vx || 0) - (p.vx || 0)) * nx + ((b.vy || 0) - (p.vy || 0)) * ny;
+      if (vn > 12) {
+        J = 1.92 * vn / 2; b.vx -= J * nx; b.vy -= J * ny; p.vx = (p.vx || 0) + J * nx; p.vy = (p.vy || 0) + J * ny;
+        sfx.hit(clamp(vn / MAX_SPEED * 1.6, 0.2, 0.85)); burst((p.x + b.x) / 2, (p.y + b.y) / 2, '#ffffff', 5, 50, 0.3);
+      }
+      ov = 2 * R - d; p.x += nx * ov * 0.5; p.y += ny * ov * 0.5; b.x -= nx * ov * 0.5; b.y -= ny * ov * 0.5;
+    }
+  }
   /* waiting balls that are knocked into each other bounce apart too, with the same impulse as the shooter's hits */
   function oppPairs(a) {
     var i, j, p, q, dx, dy, d, nx, ny, vn, J, ov;
@@ -5494,7 +5527,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       hz.nextPud = 0; hz.nextStrike = 0;
       return true;
     },
-    cat: function (L, rng, hz) { L.catN = 1 + (rng() < 0.5 ? 1 : 0); return true; }
+    cat: function (L, rng, hz) { L.catN = L.gw * L.gh >= 560 ? 2 : 1; return true; }
   };
 
   function addChallenges(L, seed) {
@@ -6794,7 +6827,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (isPoisoned()) { sp *= 0.5; G.pois[poisIdx()]--; toast(G.pois[poisIdx()] > 0 ? 'Poisoned: weak shot. One more to go.' : 'Poisoned: weak shot. The poison wears off.', 2); }
     var pw = pkW(poisIdx());
     G.zap = pw.l > 0; G.ghost = pw.g > 0; G.mow = pw.m > 0; G.rave = pw.r > 0; if (G.rave) pw.r--;
-    if (G.zap) { var zl2 = pw.zl || 1; G.zapLv = zl2; sp = Math.min(sp * (1 + 0.4 * zl2) + 60 * zl2, MAX_SPEED * (1 + 0.5 * zl2)); pw.l--; if (pw.l <= 0) pw.zl = 1; toast(pw.l > 0 ? (spc() ? 'Neutron shot! ' : 'Overcharged shot! ') + pw.l + ' more charge' + (pw.l > 1 ? 's' : '') + '.' : (spc() ? 'Neutron shot! The star fades.' : 'Overcharged shot! The charge fades.'), 1.8); }
+    if (G.zap) { var zl2 = pw.zl || 1; G.zapLv = zl2; sp = Math.min(sp * (1 + 0.4 * zl2) + 60 * zl2, MAX_SPEED * (1 + 0.5 * zl2)); pw.l--; if (pw.l <= 0) pw.zl = 1; toast(!spc() && zl2 > 1 ? 'SUPERCHARGED! Nothing can stop you now.' : pw.l > 0 ? (spc() ? 'Neutron shot! ' : 'Overcharged shot! ') + pw.l + ' more charge' + (pw.l > 1 ? 's' : '') + '.' : (spc() ? 'Neutron shot! The star fades.' : 'Overcharged shot! The charge fades.'), 1.8); }
     if (G.ghost) { pw.g--; if (pw.g <= 0) pw.gl = 1; }
     if (G.mow) { pw.m--; if (pw.m <= 0) pw.ml = 1; if (spc()) { sp = Math.min(sp * 1.5 + 40, MAX_SPEED * 1.7); G.rkT = 7; } }
     G.safe = { x: G.ball.x, y: G.ball.y };
@@ -6862,6 +6895,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
         var h = Math.min(SUB, acc); acc -= h;
         var r = physics(h);
         if (r) { handle(r); break; }
+        if (Math.abs(G.ball.vx) + Math.abs(G.ball.vy) > 150) rollHits();
       }
     } else if (G.state === 'sink') {
       G.sinkT += dt;
@@ -7117,7 +7151,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (ty === 'zap') {
       var zlv = w.l > 0 ? Math.min(8, (w.zl || 1) * 2) : 1, zsp = spc(), zn = zsp ? 'Neutron star' : 'Lightning';
       w.zl = zlv; w.l = 2 * zlv; G.zapLv = zlv; G.zapWait = true; G.zapPend = !!(local && G.state === 'roll');
-      pkToast(local, p, zlv > 1 ? zn + ' x' + zlv + '! ' + w.l + ' shots, ' + zlv + 'x the power and ' + zlv + 'x the reach.' : zsp ? 'Neutron star! Your next 2 shots are supercharged and blast anything nearby.' : 'Lightning! Your next 2 shots are overcharged and zap anything nearby.', zlv > 1 ? 'stacked ' + zn + ' x' + zlv + '!' : 'grabbed ' + zn + '!');
+      pkToast(local, p, zlv > 1 ? zn + ' x' + zlv + '! ' + w.l + ' shots, ' + zlv + 'x the power and ' + zlv + 'x the reach' + (zsp ? '.' : ', and you are supercharged: blast straight through walls!') : zsp ? 'Neutron star! Your next 2 shots are supercharged and blast anything nearby.' : 'Lightning! Your next 2 shots are overcharged and zap anything nearby.', zlv > 1 ? 'stacked ' + zn + ' x' + zlv + '!' : 'grabbed ' + zn + '!');
     }
     else if (ty === 'phones') { w.r = 3; if (local && G.state === 'roll') G.rave = true; pkToast(local, p, 'Headphones! Animals will not hurt you and they dance to your music for 3 turns.', 'put on headphones and started a disco!'); }
     else if (ty === 'ghost') { var glv = w.g > 0 ? Math.min(8, (w.gl || 1) * 2) : 1; w.gl = glv; w.g = 2 * glv; if (local && G.state === 'roll') G.ghost = true; pkToast(local, p, glv > 1 ? 'Ghost x' + glv + '! ' + w.g + ' shots ignore grass, wind, storms and tornados.' : 'Ghost! Your next 2 shots pass through animals and ignore every hazard.', 'turned into a ghost!'); }
@@ -7197,11 +7231,23 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       if (owner) { k = Math.min(st, d); c.hx += (h.x - c.hx) / d * k; c.hy += (h.y - c.hy) / d * k; }
     }
     bhBreak(dt, owner);
+    if (owner) { bhVoidBall(G.ball, true); oppBalls().forEach(function (q) { bhVoidBall(q, false); }); }
     /* geysers are part of the ground: they stay put and only vanish when the ground under them crumbles away */
     if (L.hz && L.hz.vents && L.vm) for (i = L.hz.vents.length - 1; i >= 0; i--) {
       c = L.hz.vents[i];
       if (L.vm[Math.floor(c.y / CS) * L.gw + Math.floor(c.x / CS)]) { burst(c.x, c.y, '#b48aff', 12, 100, 0.6); L.hz.vents.splice(i, 1); }
     }
+  }
+  /* a ball sitting over ground that has just crumbled away is dragged straight into the hole */
+  function bhVoidBall(b, me) {
+    var L = G.L, h = L.hole, d, sp, c;
+    if (!b || b.hidden || b.sunk || b.air || !L.vm || (me && G.air)) return;
+    if (me && G.state !== 'roll' && G.state !== 'aim') return;
+    c = Math.floor(b.y / CS) * L.gw + Math.floor(b.x / CS); if (!L.vm[c]) return;
+    d = Math.hypot(h.x - b.x, h.y - b.y); if (d < 1) return;
+    sp = 330 + 70 * Math.min(G.bhT || 0, 8);
+    b.vx = (h.x - b.x) / d * sp; b.vy = (h.y - b.y) / d * sp;
+    if (me && G.state === 'aim') { G.state = 'roll'; G.aim = null; G.settleT = 0; G.pinned = false; G.shotFlag = true; }
   }
   /* the ground and walls crumble away from the hole outward, in a fixed order so every device breaks the same cells */
   function bhBreak(dt, owner) {
