@@ -2341,7 +2341,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
 
   /* ---------- overlays ---------- */
-  var VERSION = 'Version 119';
+  var VERSION = 'Version 120';
   function setOverlay(html) {
     overlay.innerHTML = html + '<div class="ver corner">' + VERSION + '</div>';
     overlay.hidden = false;
@@ -7227,7 +7227,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     }
     else if (ty === 'phones') { w.r = 3; if (local && G.state === 'roll') G.rave = true; pkToast(local, p, 'Headphones! Animals will not hurt you and they dance to your music for 3 turns.', 'put on headphones and started a disco!'); }
     else if (ty === 'ghost') { var glv = w.g > 0 ? Math.min(8, (w.gl || 1) * 2) : 1; w.gl = glv; w.g = 2 * glv; if (local && G.state === 'roll') G.ghost = true; pkToast(local, p, glv > 1 ? 'Ghost x' + glv + '! ' + w.g + ' shots ignore grass, wind, storms and tornados.' : 'Ghost! Your next 2 shots pass through animals and ignore every hazard.', 'turned into a ghost!'); }
-    else if (ty === 'mow') { var mlv = w.m > 0 ? Math.min(8, (w.ml || 1) * 2) : 1; w.ml = mlv; w.m = (spc() ? 2 : 3) * mlv; if (local && G.state === 'roll') { G.mow = true; if (spc()) G.rkT = 16; } pkToast(local, p, spc() ? (mlv > 1 ? 'Rocket x' + mlv + '! ' + w.m + ' shots' : 'Rocket! Your next 2 shots') + ' burn with constant thrust until the fuel runs out, obliterating anything they hit.' : (mlv > 1 ? 'Lawnmower x' + mlv + '! ' + w.m + ' shots' : 'Lawnmower! Your next 3 shots') + ' mow through tall grass.', spc() ? 'strapped on a rocket!' : 'grabbed a lawnmower!'); }
+    else if (ty === 'mow') { var mlv = w.m > 0 ? Math.min(8, (w.ml || 1) * 2) : 1; w.ml = mlv; w.m = (spc() ? 1 : 3) * mlv; if (local && G.state === 'roll') { G.mow = true; if (spc()) G.rkT = 16; } pkToast(local, p, spc() ? (mlv > 1 ? 'Rocket x' + mlv + '! ' + w.m + ' shots' : 'Rocket! Your next shot') + (mlv > 1 ? ' burn' : ' burns') + ' with constant thrust until the fuel runs out, obliterating anything they hit.' : (mlv > 1 ? 'Lawnmower x' + mlv + '! ' + w.m + ' shots' : 'Lawnmower! Your next 3 shots') + ' mow through tall grass.', spc() ? 'strapped on a rocket!' : 'grabbed a lawnmower!'); }
     else if (ty === 'ufo') {
       pkToast(local, p, 'A UFO beams you up!', 'was beamed up by a UFO!'); sfx.ufo();
       if (local) {
@@ -8232,7 +8232,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     ['🔁', 'Stacking', 'Pick up Lightning, Ghost or the Lawnmower again while it is still active and it doubles: twice the shots, and Lightning also gets twice the power and reach (and changes colour: purple, then red).'],
     ['🌌', 'Space levels', 'No wind, storms or friction worries: the ball glides. There are no animals, but space cats in helmets float about, spot a ball from further away than ordinary cats, keep swatting for longer, swat at a ball that comes close and bump it if they drift into it. Holes are open hatches and the last one is the UFO home. Coins are worth double. Pickups change in space:'],
     ['⭐', 'Neutron star', 'Space version of Lightning. Your ball turns into a fast blue star that lashes beams of light from the ball to animals and balls that come close, zapping them. Combine it with a Rocket for a blazing ball of death that blasts through walls and everything else straight to the hole.'],
-    ['🚀', 'Rocket', 'Space version of the Lawnmower. Your next 2 shots burn with constant thrust: the ball keeps flying around, obliterating any animal or ball it hits, until the fuel runs out (about 16 seconds) with a huge, relentless thrust.'],
+    ['🚀', 'Rocket', 'Space version of the Lawnmower. Your next shot burns with constant thrust: the ball keeps flying around, obliterating any animal or ball it hits, until the fuel runs out (about 16 seconds) with a huge, relentless thrust.'],
     ['🥚', 'Alien egg', 'Space version of the Pork chop. It hatches little aliens that kill any animal or ball they see.'],
     ['🛸', 'UFO blast', 'Space version of the Nuke. A UFO blasts the hole into a huge one that sucks everything nearby in. Black holes never appear in space.']
   ];
