@@ -263,6 +263,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .guide { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
 .legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 16px; }
 .legend li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; }
+.legend .pkimg { width: 30px; height: 30px; display: block; margin-top: -2px; }
 .legend b { display: block; font-weight: 700; }
 .legend span { color: var(--muted); font-size: calc(13px * var(--ts, 1)); line-height: 1.35; display: block; }
 .sw { width: 28px; height: 28px; border-radius: 6px; border: 1px solid rgba(0, 0, 0, 0.3); }
@@ -1413,7 +1414,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (fb === undefined && !MP.on && G.spaceQ > 0) fb = 'space';
     var wasSp = !!(G.L && G.L.bio && G.L.bio.id === 'space');
     if (fb === 'space') { G.spLast = G.spaceQ <= 1; G.spaceQ = Math.max(0, G.spaceQ - 1); } else { G.spaceQ = 0; G.spLast = false; }
-    G.deb = []; G.cine = null; G.dia = null; G.aliens = []; G.gtrail = []; G.vac = false; G.alienPend = 0; G.zapLv = 1; fb = fb || undefined; HOLE_R = 13; G.pw = []; G.surv = {}; G.deadAt = -9; G.zap = G.ghost = G.mow = G.rave = false; G.ufo = null; G.nuke = null; G.bh = false; G.hungry = false;
+    G.deb = []; G.cine = null; G.dia = null; G.aliens = []; G.gtrail = []; G.vac = false; G.alienPend = 0; G.zapLv = 1; G.fish = null; fb = fb || undefined; HOLE_R = 13; G.pw = []; G.surv = {}; G.deadAt = -9; G.zap = G.ghost = G.mow = G.rave = false; G.ufo = null; G.nuke = null; G.bh = false; G.hungry = false;
     G.shotFlag = false; G.bank = 0; G.coinN = 0; G.coinPts = 0; G.coinG = 0; G.coinW = 0; G.pois = [0, 0]; G.snare = null; G.spring = null; G.brk = null; G.ev = { water: 0, eaten: 0, stolen: 0, pit: 0, poison: 0, web: 0, wind: 0, mud: 0, killed: 0, tor: 0, sto: 0, gey: 0, mc: 0, mp: 0 }; G.windRun = 0; G.mudRun = 0; G.air = null; G.hzCd = 0;
     for (t = 0; t < 10; t++) {
       sd = seed === undefined ? undefined : ((seed + t * 104729) >>> 0);
@@ -1425,7 +1426,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     /* what is inside each crate is decided here from the level seed, so every device agrees */
     (function () {
       var crs = obs.filter(function (q) { return q.kind === 'crate'; }), crg = mulberry32((L.seed ^ 0x51ed270b) >>> 0), gn = L.goldN | 0, an = obs.filter(isAnimal).length, pkl, q, j, tmp, ord = [];
-      pkl = PK_KEYS.filter(function (k) { return k === 'hole' ? (i + 1 < G.rounds && fb !== 'space') : k === 'pork' ? (an >= 2 || fb === 'space') : k === 'mow' ? (fb === 'space' || hasLong(L)) : true; });
+      pkl = PK_KEYS.filter(function (k) { return k === 'hole' ? (i + 1 < G.rounds && fb !== 'space') : k === 'pork' ? (an >= 2 || fb === 'space') : k === 'mow' ? (fb === 'space' || hasLong(L)) : k === 'fish' ? (fb === 'space' || obs.some(function (q) { return q.kind === 'cat'; })) : true; });
       for (q = 0; q < crs.length; q++) ord.push(q);
       for (q = ord.length - 1; q > 0; q--) { j = Math.floor(crg() * (q + 1)); tmp = ord[q]; ord[q] = ord[j]; ord[j] = tmp; }
       var cdone = 0, kk;
@@ -1585,13 +1586,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (DISCO.next < now - 0.2 || DISCO.next > now + 2) { DISCO.next = now + 0.06; DISCO.step = 0; }
     while (DISCO.next < now + 0.25) {
       d = DISCO.next - now; st = DISCO.step % 16; bar = Math.floor(DISCO.step / 16) % 4; ch = DCH[bar];
-      if (st % 4 === 0) vox({ f: [[0, 160], [0.1, 44]], type: 'sine', dur: 0.2, g: 0.5, att: 0.002, rel: 0.12, delay: d, bus: 'sfx' });
-      if (st === 4 || st === 12) vox({ noise: 0.9, dur: 0.12, g: 0.16, att: 0.002, rel: 0.09, delay: d, bus: 'sfx' });
-      if (st % 4 === 2) vox({ noise: 0.6, dur: 0.07, g: 0.09, att: 0.002, rel: 0.05, delay: d, bus: 'sfx' });
-      else if (st % 2 === 1) vox({ noise: 0.4, dur: 0.03, g: 0.03, att: 0.001, rel: 0.02, delay: d, bus: 'sfx' });
-      if (st % 2 === 0) { var bn = DBS[bar] + ((st / 2) % 2 ? 12 : 0); vox({ f: [[0, mf(bn)]], type: 'sawtooth', dur: 0.2, g: 0.15, att: 0.004, rel: 0.1, delay: d, bus: 'sfx' }); }
-      if (st === 3 || st === 6 || st === 11 || st === 14) for (i = 0; i < 3; i++) vox({ f: [[0, mf(ch[i] + 12)]], type: 'square', dur: 0.12, g: 0.03, att: 0.003, rel: 0.07, delay: d, bus: 'sfx' });
-      if (st % 2 === 0 || st === 15) { ld = DLD[(DISCO.step >> 1) % DLD.length]; vox({ f: [[0, mf(69 + ld + (bar === 1 ? -4 : bar === 2 ? -9 : bar === 3 ? -2 : 0))]], type: 'triangle', dur: 0.14, g: 0.055, att: 0.004, rel: 0.09, delay: d, bus: 'sfx' }); }
+      if (st % 4 === 0) vox({ f: [[0, 160], [0.1, 44]], type: 'sine', dur: 0.2, g: 0.375, att: 0.002, rel: 0.12, delay: d, bus: 'sfx' });
+      if (st === 4 || st === 12) vox({ noise: 0.9, dur: 0.12, g: 0.12, att: 0.002, rel: 0.09, delay: d, bus: 'sfx' });
+      if (st % 4 === 2) vox({ noise: 0.6, dur: 0.07, g: 0.0675, att: 0.002, rel: 0.05, delay: d, bus: 'sfx' });
+      else if (st % 2 === 1) vox({ noise: 0.4, dur: 0.03, g: 0.0225, att: 0.001, rel: 0.02, delay: d, bus: 'sfx' });
+      if (st % 2 === 0) { var bn = DBS[bar] + ((st / 2) % 2 ? 12 : 0); vox({ f: [[0, mf(bn)]], type: 'sawtooth', dur: 0.2, g: 0.1125, att: 0.004, rel: 0.1, delay: d, bus: 'sfx' }); }
+      if (st === 3 || st === 6 || st === 11 || st === 14) for (i = 0; i < 3; i++) vox({ f: [[0, mf(ch[i] + 12)]], type: 'square', dur: 0.12, g: 0.0225, att: 0.003, rel: 0.07, delay: d, bus: 'sfx' });
+      if (st % 2 === 0 || st === 15) { ld = DLD[(DISCO.step >> 1) % DLD.length]; vox({ f: [[0, mf(69 + ld + (bar === 1 ? -4 : bar === 2 ? -9 : bar === 3 ? -2 : 0))]], type: 'triangle', dur: 0.14, g: 0.0413, att: 0.004, rel: 0.09, delay: d, bus: 'sfx' }); }
       DISCO.next += sd; DISCO.step++;
     }
   }
@@ -1673,7 +1674,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       o.len = rand(40, 120); o.th = rand(11, 20); o.ang = rand(0, 3.1416); o.reach = o.len / 2 + o.th / 2 + 2;
       o.x1 = x - Math.cos(o.ang) * o.len / 2; o.y1 = y - Math.sin(o.ang) * o.len / 2; o.x2 = x + Math.cos(o.ang) * o.len / 2; o.y2 = y + Math.sin(o.ang) * o.len / 2;
     } else if (kind === 'fan') {
-      o.arm = rand(16, 54); o.bw = clamp(o.arm * 0.2, 5, 11); o.ang = rand(0, 3.14); o.om = (RNG() < 0.5 ? -1 : 1) * Math.min(rand(3.5, 16), 520 / o.arm); o.reach = o.arm + 6;
+      o.arm = rand(40, 92); o.bw = clamp(o.arm * 0.2, 9, 18); o.ang = rand(0, 3.14); o.om = (RNG() < 0.5 ? -1 : 1) * Math.min(rand(3.5, 14), 600 / o.arm); o.reach = o.arm + 6;
     } else if (kind === 'crate') {
       o.r = rand(14, 19); o.reach = o.r + 2; o.rot = rand(-0.4, 0.4);
     } else if (kind === 'web') {
@@ -1891,7 +1892,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       if (o.kind === 'fan') {
         for (q = 0; q < 2; q++) {
           ang = o.ang + q * 1.5708; ca = Math.cos(ang) * o.arm; sa = Math.sin(ang) * o.arm;
-          v = collideSegMoving(b, o.x - ca, o.y - sa, o.x + ca, o.y + sa, o.bw, o.x, o.y, o.om);
+          v = collideSegMoving(b, o.x - ca, o.y - sa, o.x + ca, o.y + sa, o.bw, o.x, o.y, o.om, FAN_PW);
           if (v > hit) hit = v;
         }
       } else if (o.kind === 'log') {
@@ -1913,7 +1914,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
           toast('Stuck on the hedgehog!', 1.5); burst(b.x, b.y, '#a8825a', 6, 40, 0.4);
         }
         if (v > 0 && o.kind === 'snake' && G.state === 'roll' && Math.hypot(b.vx, b.vy) > 45 && G.time - G.lastBite > 0.6) {
-          G.lastBite = G.time; G.ev.poison++; G.pois[poisIdx()] = 2; b.vx *= 0.4; b.vy *= 0.4; o.chompT = G.time;
+          G.lastBite = G.time; G.ev.poison++; G.pois[poisIdx()] = 2; b.vx *= 0.4; b.vy *= 0.4; chompFx(o);
           burst(b.x, b.y, '#9be04a', 12, 70, 0.6); sfx.bite();
           toast('The snake bit you! Poisoned: your next 2 shots are much weaker.', 2.8);
           if (MP.on) { mpSend({ t: 'hz', k: 'pois', p: MP.me }); mpSend({ t: 'm', x: 'The snake bit ' + pname(MP.me) + '! Poisoned for their next 2 shots.', s: 2.6 }); }
@@ -1924,10 +1925,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var cs = Math.hypot(b.vx, b.vy);
     if (G.mow && spc() && G.state === 'roll' && (G.rkT || 0) > 0 && !G.air) {   /* rocket: constant thrust along the flight path until the fuel is gone */
       G.rkT -= h; var rs = Math.hypot(b.vx, b.vy);
-      if (rs > 5 && rs < 300) { b.vx += b.vx / rs * 240 * h; b.vy += b.vy / rs * 240 * h; }
+      if (rs > 5 && rs < 640) { b.vx += b.vx / rs * 560 * h; b.vy += b.vy / rs * 560 * h; }
       if (Math.random() < h * 40) burst(b.x - b.vx / (rs || 1) * 8, b.y - b.vy / (rs || 1) * 8, '#ffb347', 1, 40, 0.35);
     }
-    var capS = MAX_SPEED * (G.zap ? 1.2 + 0.4 * (G.zapLv || 1) : (G.mow && spc() ? 1.7 : 1.2)); if (cs > capS) { b.vx *= capS / cs; b.vy *= capS / cs; }
+    var capS = MAX_SPEED * (G.zap ? 1.2 + 0.4 * (G.zapLv || 1) : (G.mow && spc() ? 2.3 : 1.2)); if (cs > capS) { b.vx *= capS / cs; b.vy *= capS / cs; }
     if (hit > 80 && G.time - G.lastImpact > 0.06) { G.lastImpact = G.time; if (hitAnimal) sfx.boing(); else sfx.wall(hit); }
 
     var hx = L.hole.x - b.x, hy = L.hole.y - b.y, hd = Math.hypot(hx, hy);
@@ -1983,6 +1984,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var i = G.obs.indexOf(o), BK = G.L.bio.bark, web = o.kind === 'web';
     if (i < 0) return;
     G.obs.splice(i, 1);
+    if (why === 'cook' && isAnimal(o)) {
+      if (!G.L.bones) G.L.bones = [];
+      G.L.bones.push({ x: o.x, y: o.y, r: Math.min(o.r || 12, 26), rot: o.face || 0, sd: o.seed || 1 });
+      burst(o.x, o.y, '#fff7a8', 12, 140, 0.6); burst(o.x, o.y, '#3a3028', 10, 60, 1.1); burst(o.x, o.y, '#ff9a3a', 6, 80, 0.6);
+      if (MP.on && !quiet) mpSend({ t: 'brk', i: i, r: 1, w: 'cook' });
+      return;
+    }
     if (why === 'void' || why === 'zap') {
       burst(o.x, o.y, why === 'zap' ? '#fff7a8' : '#b48aff', 12, 120, 0.6);
       if (MP.on && !quiet) mpSend({ t: 'brk', i: i, r: 1, w: why });
@@ -2061,7 +2069,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     }
     if (r === 'eaten') {
       var e = G.eater, hitSpider = e && e.kind === 'spider' && G.state === 'roll'; G.snare = null; G.ev.eaten++; clearPois(poisIdx()); G.state = 'reset'; G.resetKind = 'eaten'; G.timer = 1.1; b.vx = 0; b.vy = 0; b.hidden = true;
-      if (e) { e.pause = 1.4; e.vx = 0; e.vy = 0; e.chompT = G.time; }
+      if (e) { e.pause = 1.4; e.vx = 0; e.vy = 0; chompFx(e); }
       burst(b.x, b.y, '#ffffff', 10, 80, 0.5);
       sfx.chomp();
       toast((e && e.kind === 'bear' ? 'The polar bear' : (e && e.kind === 'spider' ? 'The spider' : 'The croc')) + ' ate your ball. Back to the start.', 2.6);
@@ -2197,7 +2205,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (rv < 0) { b.vx -= (1 + rest(-rv)) * rv * nx; b.vy -= (1 + rest(-rv)) * rv * ny; return -rv; }
     return 0;
   }
-  function collideSegMoving(b, x1, y1, x2, y2, th, px, py, om) {
+  var FAN_PW = 2.4;   /* fan blades hit far harder than their speed alone suggests */
+  function collideSegMoving(b, x1, y1, x2, y2, th, px, py, om, pw) {
     var ex = x2 - x1, ey = y2 - y1, l2 = ex * ex + ey * ey;
     var u = clamp(((b.x - x1) * ex + (b.y - y1) * ey) / l2, 0, 1);
     var cx = x1 + ex * u, cy = y1 + ey * u;
@@ -2207,7 +2216,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (d > 1e-6) { nx = dx / d; ny = dy / d; }
     else { var l = Math.sqrt(l2); nx = -ey / l; ny = ex / l; }
     b.x = cx + nx * rad; b.y = cy + ny * rad;
-    var ovx = -om * (cy - py), ovy = om * (cx - px);
+    var ovx = -om * (pw || 1) * (cy - py), ovy = om * (pw || 1) * (cx - px);
     var rv = (b.vx - ovx) * nx + (b.vy - ovy) * ny;
     if (rv < 0) { b.vx -= (1 + rest(-rv)) * rv * nx; b.vy -= (1 + rest(-rv)) * rv * ny; return -rv; }
     return 0;
@@ -2332,7 +2341,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
 
   /* ---------- overlays ---------- */
-  var VERSION = 'Version 117';
+  var VERSION = 'Version 119';
   function setOverlay(html) {
     overlay.innerHTML = html + '<div class="ver corner">' + VERSION + '</div>';
     overlay.hidden = false;
@@ -3149,6 +3158,16 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   }
   function rockTone(h, d, s) { return 'hsl(' + h + ',' + s + '%,' + d + '%)'; }
   function drawObstacle(o, t) {
+    var gsc = o.gs || 1, pk = 0;
+    if (o.pop) { pk = clamp((G.time - o.pop.t0) / o.pop.dur, 0, 1); gsc *= 1 + 1.1 * pk * pk + 0.05 * Math.sin(G.time * 45 * (0.4 + pk)); }
+    if (gsc > 1.01 && isAnimal(o) && !o.fly) {
+      ctx.save(); ctx.translate(o.x, o.y); ctx.scale(gsc, gsc); ctx.translate(-o.x, -o.y); drawObstacle0(o, t);
+      if (pk > 0) { ctx.fillStyle = 'rgba(255,70,50,' + (0.45 * pk) + ')'; ctx.beginPath(); ctx.arc(o.x, o.y, (o.r0 || o.r) * 1.05, 0, 6.2832); ctx.fill(); }
+      ctx.restore(); return;
+    }
+    drawObstacle0(o, t);
+  }
+  function drawObstacle0(o, t) {
     if (!o.fly && o.dance > G.time) { var dp = t * 9 + o.x * 0.05; ctx.save(); ctx.translate(o.x, o.y - Math.abs(Math.sin(dp)) * 5); ctx.rotate(Math.sin(dp) * 0.28); ctx.scale(1 + 0.07 * Math.sin(dp * 2), 1 - 0.07 * Math.sin(dp * 2)); ctx.translate(-o.x, -o.y); drawObstacleRaw(o, t); ctx.restore(); return; }
     if (!o.fly) { drawObstacleRaw(o, t); return; }
     if (o.fly.cap) {
@@ -3485,7 +3504,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       if (!gh) {
         for (i = 0; i < ctx.fans.length; i++) {
           o = ctx.fans[i].o; if (Math.abs(b.x - o.x) > o.reach + R + 2 || Math.abs(b.y - o.y) > o.reach + R + 2) continue;
-          for (q = 0; q < 2; q++) { ang = ctx.fans[i].a0 + o.om * t + q * 1.5708; ca = Math.cos(ang) * o.arm; sa = Math.sin(ang) * o.arm; v = collideSegMoving(b, o.x - ca, o.y - sa, o.x + ca, o.y + sa, o.bw, o.x, o.y, o.om); if (v > hit) hit = v; }
+          for (q = 0; q < 2; q++) { ang = ctx.fans[i].a0 + o.om * t + q * 1.5708; ca = Math.cos(ang) * o.arm; sa = Math.sin(ang) * o.arm; v = collideSegMoving(b, o.x - ca, o.y - sa, o.x + ca, o.y + sa, o.bw, o.x, o.y, o.om, FAN_PW); if (v > hit) hit = v; }
         }
         for (i = 0; i < ctx.webs.length; i++) { o = ctx.webs[i]; if (Math.hypot(b.x - o.x, b.y - o.y) < o.r - 3) { r.fate = 'snared'; r.x = o.x; r.y = o.y; break; } }
         if (r.fate) break;
@@ -3869,7 +3888,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       if (p.rave && isAnimal(o)) continue;
       if (Math.abs(p.x - o.x) > o.reach + R + 2 || Math.abs(p.y - o.y) > o.reach + R + 2) continue;
       if (o.kind === 'fan') {
-        for (q = 0; q < 2; q++) { ang = o.ang + q * 1.5708; ca = Math.cos(ang) * o.arm; sa = Math.sin(ang) * o.arm; collideSegMoving(p, o.x - ca, o.y - sa, o.x + ca, o.y + sa, o.bw, o.x, o.y, o.om); }
+        for (q = 0; q < 2; q++) { ang = o.ang + q * 1.5708; ca = Math.cos(ang) * o.arm; sa = Math.sin(ang) * o.arm; collideSegMoving(p, o.x - ca, o.y - sa, o.x + ca, o.y + sa, o.bw, o.x, o.y, o.om, FAN_PW); }
       } else if (o.kind === 'log') {
         collideSegMoving(p, o.x1, o.y1, o.x2, o.y2, o.th, o.x, o.y, 0);
       } else if (o.kind === 'crate') {
@@ -3881,14 +3900,14 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
         sfx.spike(); p.stick = { o: o, t: 1.1 + Math.random() * 0.5, ox: p.x - o.x, oy: p.y - o.y }; p.stickCd = G.time + 3.5; p.vx = 0; p.vy = 0; burst(p.x, p.y, '#a8825a', 6, 40, 0.4);
         oppSay(pname(p.idx) + "'s ball stuck to a hedgehog!", 1.8);
       } else if ((o.kind === 'croc' || o.kind === 'bear' || o.kind === 'spider') && Math.hypot(p.x - o.x, p.y - o.y) < o.r + R + 2) {
-        o.pause = 1.4; o.vx = 0; o.vy = 0; o.chompT = G.time; sfx.chomp();
+        o.pause = 1.4; o.vx = 0; o.vy = 0; chompFx(o); sfx.chomp();
         oppHome(p, null); oppSay((o.kind === 'bear' ? 'The polar bear' : (o.kind === 'spider' ? 'The spider' : 'The croc')) + ' ate ' + pname(p.idx) + "'s ball. Back to its start.", 2.6);
         if (o.kind === 'spider') breakObstacle(o);
         return true;
       } else {
         v = collideCircle(p, o.x, o.y, o.r, o.vx || 0, o.vy || 0);
         if (v > 0 && o.kind === 'snake' && sp > 45 && G.time - (o.lastBiteO || -9) > 1) {
-          o.lastBiteO = G.time; o.chompT = G.time; G.pois[p.idx] = 2; p.vx *= 0.4; p.vy *= 0.4; sfx.bite(); burst(p.x, p.y, '#9be04a', 12, 70, 0.6);
+          o.lastBiteO = G.time; chompFx(o); G.pois[p.idx] = 2; p.vx *= 0.4; p.vy *= 0.4; sfx.bite(); burst(p.x, p.y, '#9be04a', 12, 70, 0.6);
           oppSay('The snake bit ' + pname(p.idx) + "'s ball! Poisoned for their next 2 shots.", 2.6); if (MP.on) mpSend({ t: 'hz', k: 'pois', p: p.idx });
         }
       }
@@ -4125,11 +4144,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     setOverlay('<div class="card"><h3>' + (won ? 'You win!' : pname(winner) + ' wins') + '</h3><p>' + (won ? 'Everyone else left or stopped playing, so the game goes to you.' : 'The other players left or stopped playing.') + '</p><div class="actions">' +
       (MP.host ? '<button class="btn" type="button" data-act="mpagain">Play again</button>' : '<p>Waiting for the host…</p>') + '<button class="btn secondary" type="button" data-act="menu">Leave game</button></div></div>');
   }
-  function animalPack() { var a = [], i, ob; for (i = 0; i < G.obs.length; i++) { ob = G.obs[i]; if (isAnimal(ob)) a.push([r1(ob.x), r1(ob.y), Math.round((ob.kind === 'snake' ? ob.hd : ob.face) * 100) / 100]); } return a; }
+  function animalPack() { var a = [], i, ob; for (i = 0; i < G.obs.length; i++) { ob = G.obs[i]; if (isAnimal(ob)) a.push([r1(ob.x), r1(ob.y), Math.round((ob.kind === 'snake' ? ob.hd : ob.face) * 100) / 100, Math.round((ob.gs || 1) * 100) / 100, ob.pop ? Math.round(clamp((G.time - ob.pop.t0) / ob.pop.dur, 0, 1) * 100) / 100 : -1]); } return a; }
   function animalApply(a) {
     var i, k = 0, o;
     if (!Array.isArray(a)) return;
-    for (i = 0; i < G.obs.length; i++) { o = G.obs[i]; if (isAnimal(o)) { if (!a[k]) break; if (isFinite(a[k][0]) && isFinite(a[k][1])) { o.tx = +a[k][0]; o.ty = +a[k][1]; o.face = +a[k][2] || 0; o.hd = o.face; } k++; } }
+    for (i = 0; i < G.obs.length; i++) { o = G.obs[i]; if (isAnimal(o)) { if (!a[k]) break; if (isFinite(a[k][0]) && isFinite(a[k][1])) { o.tx = +a[k][0]; o.ty = +a[k][1]; o.face = +a[k][2] || 0; o.hd = o.face; if (a[k][3] > 1.01 && a[k][3] < 5) { o.r0 = o.r0 || o.r; o.gs = +a[k][3]; o.r = o.r0 * o.gs; } if (a[k][4] >= 0) { if (!o.pop) o.pop = { t0: G.time - a[k][4] * 2.4, dur: 2.4 }; } else if (o.pop && o.pop.t0 < G.time - 0.5) o.pop = null; } k++; } }
   }
   function mpApplyTurn(M, res) {
     var i;
@@ -4509,7 +4528,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     } else if (t === 'forfeit') { mpForfeit(d.i | 0); }
     else if (t === 'w') { if (Array.isArray(d.w) && d.w.length < 40) applyWinds(d.w); }
     else if (t === 'hz') { hzRecv(d); }
-    else if (t === 'brk') { var bi = d.i | 0, bo = G.obs[bi]; if (bo && (bo.kind === 'crate' || bo.kind === 'web' || bo.kind === 'spider' || (d.r && isAnimal(bo)) || d.w === 'void' || (d.w === 'zap' && bo.kind === 'rock'))) breakObstacle(bo, true, d.r ? ((d.w === 'void' || d.w === 'zap') ? d.w : 'run') : undefined); }
+    else if (t === 'brk') { var bi = d.i | 0, bo = G.obs[bi]; if (bo && (bo.kind === 'crate' || bo.kind === 'web' || bo.kind === 'spider' || (d.r && isAnimal(bo)) || d.w === 'void' || (d.w === 'zap' && bo.kind === 'rock'))) breakObstacle(bo, true, d.r ? ((d.w === 'void' || d.w === 'zap' || d.w === 'cook') ? d.w : 'run') : undefined); }
     else if (t === 'x') { if (sfxRaw[d.k]) sfxRaw[d.k](+d.a || 0); }
     else if (t === 'm') { if (typeof d.x === 'string') toastRaw(d.x, clamp(+d.s || 2, 1, 4)); }
     else if (t === 'pg') { if (MP.host) { var pc = MP.conns.filter(function (c) { return c.me === from; })[0]; connSend(pc, { t: 'pn', c: d.c }); } else mpSend({ t: 'pn', c: d.c }); }
@@ -5534,7 +5553,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var rng = makeRng(((seed === undefined ? Math.floor(Math.random() * 4e9) : seed) ^ 0x7f4a7c15) >>> 0).f;
     var hz = L.hz = { names: [], lanes: [], ramps: [], vents: [], crabs: [], crabSpots: [], tide: null, tor: null, storm: null, strikes: [], any: false, nextPud: 0, nextStrike: 0 };
     var id = L.bio.id, tab = CHAL_W[id] || {}, pr = CHAL_PRIMARY[id], picks = [], k, n;
-    L.lm = new Uint8Array(L.gw * L.gh); L.dyn = []; L.stains = []; L.graves = []; L.catN = 0;
+    L.lm = new Uint8Array(L.gw * L.gh); L.dyn = []; L.stains = []; L.graves = []; L.bones = []; L.scorch = []; L.catN = 0;
     if (pr && rng() < pr[1]) picks.push(pr[0]);
     else if (rng() < (pr ? 0.25 : 0.5)) { k = hzPick(tab, rng); if (k) picks.push(k); }
     if (picks.length && rng() < 0.2) { k = hzPick(tab, rng, picks[0]); if (k) picks.push(k); }
@@ -5950,7 +5969,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       if (!d.done && t >= d.t0 + d.warn) {
         d.done = true; HZFX.push({ k: 'bolt', x: d.x, y: d.y, rx: d.rx || 0, ry: d.ry || 0, t: 0, life: 0.5 }); HZFX.push({ k: 'flash', x: 0, y: 0, t: 0, life: 0.25 }); sfx.thunder();
         if (!watching() && !b.hidden && !G.air && (G.state === 'aim' || G.state === 'roll' || G.state === 'place') && !G.ghost && Math.hypot(b.x - d.x, b.y - d.y) < 28) killBall('Struck by lightning!', 'zap');
-        if (!watching()) coinStrike(d.x, d.y);
+        if (!watching()) { coinStrike(d.x, d.y); G.obs.slice().forEach(function (o) { if (isAnimal(o) && !o.fly && Math.hypot(o.x - d.x, o.y - d.y) < 34 + o.r * 0.5) breakObstacle(o, false, 'cook'); }); }
       }
       if (t > d.t0 + d.warn + 0.6) hz.strikes.splice(i, 1);
     }
@@ -6233,6 +6252,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (d.k === 'rescx') { killRescue(d.p | 0, true); return; }
     if (d.k === 'resc' && d.c && isFinite(d.c.hx) && isFinite(d.c.hy)) { if (!L.resc) L.resc = {}; if (!L.resc[d.p | 0]) { L.resc[d.p | 0] = true; var rc = d.c; L.coins.push({ hx: +rc.hx, hy: +rc.hy, type: 'glow', got: false, resc: d.p | 0, ph: +rc.ph || 0, r1: clamp(+rc.r1 || 18, 8, 100), r2: clamp(+rc.r2 || 12, 6, 80), w1: clamp(+rc.w1 || 0.5, 0.2, 1.8), w2: clamp(+rc.w2 || 0.7, 0.2, 2) }); burst(+rc.hx, +rc.hy, '#aef6ff', 20, 140, 0.9); } return; }
     if (d.k === 'pois') { G.pois[d.p | 0] = d.v === undefined ? 2 : (d.v | 0); return; }
+    if (d.k === 'chomp') { var co = G.obs[d.i | 0]; if (co && isAnimal(co)) { co.chompT = G.time; co.pause = 1.4; co.vx = 0; co.vy = 0; sfx.chomp(); } return; }
+    if (d.k === 'blow' && isFinite(d.x) && isFinite(d.y)) { animalBlow(+d.x, +d.y, +d.r || 40); return; }
     if (d.k === 'coin') { var cc = L.coins && L.coins[d.i | 0]; if (cc && !cc.got) coinTake(cc, coinPos(cc, G.time)); return; }
     if (d.k === 'pud' && L.dyn.length < 40) L.dyn.push(mkDyn(+d.x, +d.y, clamp(+d.r, 8, 70), +d.sd || 1, G.time));
     else if (d.k === 'toss' && Array.isArray(d.a)) {
@@ -6274,7 +6295,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (f.t >= f.dur) { o.fight = null; o.chase = false; o.boredUntil = G.time + (spc() ? 4 : 10); o.cd = o.boredUntil; o.hits = 0; o.pause = 0.6; }
     return true;
   }
+  function chompFx(o) { o.chompT = G.time; if (MP.on && !watching()) { var ci = G.obs.indexOf(o); if (ci >= 0) mpSend({ t: 'hz', k: 'chomp', i: ci }); } }
   function catPlay(o, dt) {
+    if (o.fish) return true;   /* busy fetching a fish */
     var b = G.ball, p, dx, dy, d, a, sp, imp, useOpp = false, ok, i, q;
     if (watching()) return false;
     if (o.fight) return catFightStep(o, dt);
@@ -6442,6 +6465,26 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     }
     /* storm puddles */
     /* gravestones (and a small ghost drifting up) for animals that died */
+    if (L.scorch) for (i = 0; i < L.scorch.length; i++) {
+      c = L.scorch[i]; if (!seen(c.x, c.y, c.r + 10)) continue;
+      var sg2 = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, c.r);
+      sg2.addColorStop(0, 'rgba(8,6,4,0.78)'); sg2.addColorStop(0.55, 'rgba(20,14,8,0.55)'); sg2.addColorStop(1, 'rgba(20,14,8,0)');
+      ctx.fillStyle = sg2; ctx.beginPath(); ctx.ellipse(c.x, c.y, c.r, c.r * 0.82, 0.3, 0, 6.2832); ctx.fill();
+    }
+    if (L.bones) for (i = 0; i < L.bones.length; i++) {
+      c = L.bones[i]; if (!seen(c.x, c.y, 40)) continue;
+      var bs = c.r / 13;
+      ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.scale(bs, bs);
+      ctx.fillStyle = 'rgba(10,8,5,0.5)'; ctx.beginPath(); ctx.ellipse(0, 1, 21, 13, 0, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = '#d9d2c0'; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(9, 0); ctx.stroke();
+      ctx.lineWidth = 1.3; for (var rb = 0; rb < 4; rb++) { ctx.beginPath(); ctx.moveTo(-8 + rb * 4.4, 0); ctx.quadraticCurveTo(-8 + rb * 4.4 + 1, -6, -8 + rb * 4.4 - 1, -9); ctx.moveTo(-8 + rb * 4.4, 0); ctx.quadraticCurveTo(-8 + rb * 4.4 + 1, 6, -8 + rb * 4.4 - 1, 9); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-19, -3); ctx.moveTo(-14, 0); ctx.lineTo(-19, 3); ctx.stroke();
+      ctx.fillStyle = '#e4ddcb'; ctx.strokeStyle = '#7a705c'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(13, 0, 4.6, 0, 6.2832); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1a1510'; ctx.beginPath(); ctx.arc(14.4, -1.8, 1.2, 0, 6.2832); ctx.arc(14.4, 1.8, 1.2, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = 'rgba(24,16,8,0.38)'; ctx.beginPath(); ctx.ellipse(-2, 0, 20, 9, 0, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    }
     if (L.graves) for (i = 0; i < L.graves.length; i++) {
       c = L.graves[i]; if (!seen(c.x, c.y - 70, 60)) continue;
       var gs = (0.8 + c.r / 60) * 1.1 * UI.icon;
@@ -6829,7 +6872,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     G.zap = pw.l > 0; G.ghost = pw.g > 0; G.mow = pw.m > 0; G.rave = pw.r > 0; if (G.rave) pw.r--;
     if (G.zap) { var zl2 = pw.zl || 1; G.zapLv = zl2; sp = Math.min(sp * (1 + 0.4 * zl2) + 60 * zl2, MAX_SPEED * (1 + 0.5 * zl2)); pw.l--; if (pw.l <= 0) pw.zl = 1; toast(!spc() && zl2 > 1 ? 'SUPERCHARGED! Nothing can stop you now.' : pw.l > 0 ? (spc() ? 'Neutron shot! ' : 'Overcharged shot! ') + pw.l + ' more charge' + (pw.l > 1 ? 's' : '') + '.' : (spc() ? 'Neutron shot! The star fades.' : 'Overcharged shot! The charge fades.'), 1.8); }
     if (G.ghost) { pw.g--; if (pw.g <= 0) pw.gl = 1; }
-    if (G.mow) { pw.m--; if (pw.m <= 0) pw.ml = 1; if (spc()) { sp = Math.min(sp * 1.5 + 40, MAX_SPEED * 1.7); G.rkT = 7; } }
+    if (G.mow) { pw.m--; if (pw.m <= 0) pw.ml = 1; if (spc()) { sp = Math.min(sp * 1.9 + 120, MAX_SPEED * 2.3); G.rkT = 16; } }
     G.safe = { x: G.ball.x, y: G.ball.y };
     G.pinT = 0; G.settleT = 0; G.pinned = false; G.pinX = G.ball.x; G.pinY = G.ball.y;
     G.shotFlag = true;
@@ -6873,7 +6916,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (MP.on && MP.started && G.time > (MP.pingT || 0)) { MP.pingT = G.time + 2; mpSend({ t: 'pg', c: performance.now() }); }
     oppStep(dt);
     if (MP.pendDone && !oppBusy()) { var pk = MP.pendDone; MP.pendDone = null; mpEndShot(pk === 'sink'); }
-    if (!watching()) { if (!MP.lbs && G.state === 'aim' && G.strokes >= G.L.limit - 2 && false) rescueCoin(); stepObstacles(G.obs, dt); pushBall(dt); coinStep(dt); coinCheck(); }
+    if (!watching()) { if (!MP.lbs && G.state === 'aim' && G.strokes >= G.L.limit - 2 && false) rescueCoin(); stepObstacles(G.obs, dt); pushBall(dt); coinStep(dt); coinCheck(); fishUpdate(dt); }
     hzUpdate(dt); pkUpdate(dt); windJam(dt); metUpdate(dt); spaceCatBump(); alienUpdate(dt); cineUpdate(dt);
     if (myTurn() && G.state !== 'between' && !MP.over) { MP.snapT -= dt; if (MP.snapT <= 0) { MP.snapT = 0.04; mpSnap(); } }
     if (G.bird) { G.bird.t += dt; if (G.bird.t > 2.9) G.bird = null; }
@@ -7005,9 +7048,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   }
 
   /* ---------- pickups: crates drop them ---------- */
-  var PK_KEYS = ['zap', 'ghost', 'ufo', 'nuke', 'hole', 'pork', 'mow', 'phones'];
-  var PKCOL = { zap: '#ffe44a', ghost: '#cfd8ee', ufo: '#5dff9a', nuke: '#ff5a3a', hole: '#a56bff', pork: '#ff9aa6', mow: '#ff6a4a', phones: '#ff4fd8' };
-  var PKNAME = { zap: 'Lightning', ghost: 'Ghost', ufo: 'UFO', nuke: 'Nuke', hole: 'Black hole', pork: 'Pork chop', mow: 'Lawnmower', phones: 'Headphones' };
+  var PK_KEYS = ['zap', 'ghost', 'ufo', 'nuke', 'hole', 'pork', 'mow', 'phones', 'fish'];
+  var PKCOL = { zap: '#ffe44a', ghost: '#cfd8ee', ufo: '#5dff9a', nuke: '#ff5a3a', hole: '#a56bff', pork: '#ff9aa6', mow: '#ff6a4a', phones: '#ff4fd8', fish: '#4fc3f7' };
+  var PKNAME = { zap: 'Lightning', ghost: 'Ghost', ufo: 'UFO', nuke: 'Nuke', hole: 'Black hole', pork: 'Pork chop', mow: 'Lawnmower', phones: 'Headphones', fish: 'Fish' };
   var PKSPACE = { zap: 'Neutron star', mow: 'Rocket', nuke: 'UFO blast', pork: 'Alien egg' };
   function pkNm(ty) { return (G.L && G.L.bio && G.L.bio.id === 'space' && PKSPACE[ty]) || PKNAME[ty]; }
   var SPACE_T = { drag: 0.16, fr: 3 };
@@ -7026,7 +7069,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (!L.pk) { L.pk = []; L.pkN = 0; }
     if (Math.random() > 0.55 || L.pk.length >= 5) return;
     for (i = 0; i < G.obs.length; i++) if (isAnimal(G.obs[i])) an++;
-    list = PK_KEYS.filter(function (k) { if (k === 'hole') return G.idx + 1 < G.rounds && L.bio.id !== 'space'; if (k === 'pork') return an >= 2 || L.bio.id === 'space'; if (k === 'mow') return L.bio.id === 'space' || hasLong(L); return true; });
+    list = PK_KEYS.filter(function (k) { if (k === 'hole') return G.idx + 1 < G.rounds && L.bio.id !== 'space'; if (k === 'pork') return an >= 2 || L.bio.id === 'space'; if (k === 'mow') return L.bio.id === 'space' || hasLong(L); if (k === 'fish') return L.bio.id === 'space' || G.obs.some(function (q) { return q.kind === 'cat'; }); return true; });
     ty = list[Math.floor(Math.random() * list.length)];
     pkAdd(o.x, o.y, ty, ++L.pkN, true);
   }
@@ -7145,6 +7188,30 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (MP.on) mpSend({ t: 'hz', k: 'ufo', p: ob.idx, ab: ab ? 1 : 0 });
     return true;
   }
+  /* the fish: the nearest cat close to the ball runs over, picks it up and carries it to the hole */
+  function fishCat() {
+    var b = G.ball, best = null, bd = 480, i, o, d;
+    for (i = 0; i < G.obs.length; i++) { o = G.obs[i]; if (o.kind !== 'cat' || o.fly || o.fish) continue; d = Math.hypot(o.x - b.x, o.y - b.y); if (d < bd) { bd = d; best = o; } }
+    return best;
+  }
+  function fishUpdate(dt) {
+    var F = G.fish, c, b = G.ball, h = G.L.hole, d, a, sp;
+    if (!F) return;
+    c = F.o; F.t += dt;
+    if (G.obs.indexOf(c) < 0 || c.fly || F.t > 25) { if (c) c.fish = false; G.fish = null; return; }
+    if (F.carry) {
+      if (G.air && G.air.kind === 'fish') { setObsPos(c, b.x, b.y - 4); c.tx = c.x; c.ty = c.y; c.face = Math.atan2(h.y - c.y, h.x - c.x); c.pause = 2; return; }
+      c.fish = false; c.pause = 1.2; G.fish = null; return;
+    }
+    if (b.hidden || G.state === 'reset' || G.state === 'between' || G.state === 'sink') { if (F.t > 3) { c.fish = false; G.fish = null; } return; }
+    if (G.air) return;
+    d = Math.hypot(b.x - c.x, b.y - c.y); a = Math.atan2(b.y - c.y, b.x - c.x);
+    sp = Math.min(d, (d > 160 ? 560 : 400) * dt); setObsPos(c, c.x + Math.cos(a) * sp, c.y + Math.sin(a) * sp); c.tx = c.x; c.ty = c.y; c.face = a; c.hd = a; c.pause = 1; c.vx = 0; c.vy = 0;
+    if (d < catR(c) + R + 8) {
+      F.carry = true; startAir('fish', h.x, h.y, Math.max(1.4, Math.hypot(h.x - b.x, h.y - b.y) / 250), { arc: 2.4 });
+      sfx.swat(); burst(b.x, b.y, '#ffffff', 10, 90, 0.5); toast('A cat grabbed your ball and is carrying it to the hole!', 2.6);
+    }
+  }
   function pkApply(ty, p, local) {
     pkCine(ty, p, local);
     var b = G.ball, w = pkW(p), L = G.L, spot, a, n, x, y;
@@ -7153,9 +7220,14 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       w.zl = zlv; w.l = 2 * zlv; G.zapLv = zlv; G.zapWait = true; G.zapPend = !!(local && G.state === 'roll');
       pkToast(local, p, zlv > 1 ? zn + ' x' + zlv + '! ' + w.l + ' shots, ' + zlv + 'x the power and ' + zlv + 'x the reach' + (zsp ? '.' : ', and you are supercharged: blast straight through walls!') : zsp ? 'Neutron star! Your next 2 shots are supercharged and blast anything nearby.' : 'Lightning! Your next 2 shots are overcharged and zap anything nearby.', zlv > 1 ? 'stacked ' + zn + ' x' + zlv + '!' : 'grabbed ' + zn + '!');
     }
+    else if (ty === 'fish') {
+      var fcat = !watching() ? fishCat() : null;
+      if (fcat) { G.fish = { o: fcat, t: 0, carry: false }; fcat.fish = true; }
+      pkToast(local, p, 'Fish! Any cat close by will smell it, run over, pick you up and drop you in the hole.', 'waved a fish at the cats!');
+    }
     else if (ty === 'phones') { w.r = 3; if (local && G.state === 'roll') G.rave = true; pkToast(local, p, 'Headphones! Animals will not hurt you and they dance to your music for 3 turns.', 'put on headphones and started a disco!'); }
     else if (ty === 'ghost') { var glv = w.g > 0 ? Math.min(8, (w.gl || 1) * 2) : 1; w.gl = glv; w.g = 2 * glv; if (local && G.state === 'roll') G.ghost = true; pkToast(local, p, glv > 1 ? 'Ghost x' + glv + '! ' + w.g + ' shots ignore grass, wind, storms and tornados.' : 'Ghost! Your next 2 shots pass through animals and ignore every hazard.', 'turned into a ghost!'); }
-    else if (ty === 'mow') { var mlv = w.m > 0 ? Math.min(8, (w.ml || 1) * 2) : 1; w.ml = mlv; w.m = (spc() ? 2 : 3) * mlv; if (local && G.state === 'roll') { G.mow = true; if (spc()) G.rkT = 7; } pkToast(local, p, spc() ? (mlv > 1 ? 'Rocket x' + mlv + '! ' + w.m + ' shots' : 'Rocket! Your next 2 shots') + ' burn with constant thrust until the fuel runs out, obliterating anything they hit.' : (mlv > 1 ? 'Lawnmower x' + mlv + '! ' + w.m + ' shots' : 'Lawnmower! Your next 3 shots') + ' mow through tall grass.', spc() ? 'strapped on a rocket!' : 'grabbed a lawnmower!'); }
+    else if (ty === 'mow') { var mlv = w.m > 0 ? Math.min(8, (w.ml || 1) * 2) : 1; w.ml = mlv; w.m = (spc() ? 2 : 3) * mlv; if (local && G.state === 'roll') { G.mow = true; if (spc()) G.rkT = 16; } pkToast(local, p, spc() ? (mlv > 1 ? 'Rocket x' + mlv + '! ' + w.m + ' shots' : 'Rocket! Your next 2 shots') + ' burn with constant thrust until the fuel runs out, obliterating anything they hit.' : (mlv > 1 ? 'Lawnmower x' + mlv + '! ' + w.m + ' shots' : 'Lawnmower! Your next 3 shots') + ' mow through tall grass.', spc() ? 'strapped on a rocket!' : 'grabbed a lawnmower!'); }
     else if (ty === 'ufo') {
       pkToast(local, p, 'A UFO beams you up!', 'was beamed up by a UFO!'); sfx.ufo();
       if (local) {
@@ -7196,6 +7268,17 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       if (d < PUSH) { sp = 150 + 650 * (1 - (d - KILL) / (PUSH - KILL)); vxy(Math.cos(a) * sp, Math.sin(a) * sp); push(); burst(x, y, '#ffd28a', 10, 140, 0.6); }
     }
     if (me) hit(b.x, b.y, function (vx, vy) { b.vx += vx; b.vy += vy; G.aim = null; if (G.state === 'aim') G.state = 'roll'; }, function () { killBall('The nuke vaporised your ball.'); }, function () { toast('Blown back by the nuke!', 2.2); });
+    if (!watching()) G.obs.slice().forEach(function (o) {   /* creatures near the blast are vaporised or flung away from it */
+      var d, a, k, st, nx, ny;
+      if (!isAnimal(o) || o.fly) return;
+      d = Math.hypot(o.x - h.x, o.y - h.y); a = Math.atan2(o.y - h.y, o.x - h.x);
+      if (d < KILL + o.r * 0.4) { burst(o.x, o.y, '#fff2a0', 18, 220, 0.8); burst(o.x, o.y, '#ff7a2a', 14, 160, 0.8); breakObstacle(o, false, 'zap'); return; }
+      if (d < PUSH + 60) {
+        k = 70 + 230 * (1 - (d - KILL) / (PUSH + 60 - KILL));
+        for (st = k; st > 8; st -= 12) { nx = o.x + Math.cos(a) * st; ny = o.y + Math.sin(a) * st; if (distToSolid(G.L, nx, ny, o.r * 0.7) >= o.r * 0.7) { setObsPos(o, nx, ny); o.tx = nx; o.ty = ny; break; } }
+        o.pause = 1.5; o.vx = 0; o.vy = 0; burst(o.x, o.y, '#ffd28a', 10, 140, 0.6);
+      }
+    });
     list.forEach(function (p) { hit(p.x, p.y, function (vx, vy) { p.vx = (p.vx || 0) + vx; p.vy = (p.vy || 0) + vy; }, function () { oppHome(p, pname(p.idx) + ' was vaporised by the nuke.'); }, function () {}); });
   }
   function mowCell(ci) {
@@ -7457,7 +7540,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (rs.length) { try { discoTick(); } catch (er) {} } else DISCO.next = 0;
     if (rs.length) for (i = 0; i < G.obs.length; i++) { o = G.obs[i]; if (!isAnimal(o) || o.fly || o.kind === 'bat') continue; for (d = 0; d < rs.length; d++) if (Math.hypot(rs[d].x - o.x, rs[d].y - o.y) < 260) { o.dance = G.time + 0.4; if (!o.fvx && !o.fvy) { o.pause = 0.3; o.vx = 0; o.vy = 0; } break; } }
     if (G.state === 'aim' || G.state === 'place') { if (!watching()) { G.zap = G.mow = G.rave = false; if (G.state === 'place') G.ghost = pkW(poisIdx()).g > 0; } }
-    if (!watching()) for (i = G.obs.length - 1; i >= 0; i--) { o = G.obs[i]; if (o.dieAt && G.time >= o.dieAt && !o.fly) { o.dieAt = 0; breakObstacle(o, false, 'run'); } }
+    if (!watching()) for (i = G.obs.length - 1; i >= 0; i--) { o = G.obs[i]; if (o.dieAt && G.time >= o.dieAt && !o.fly) { o.dieAt = 0; breakObstacle(o, false, 'run'); } if (o && o.pop && !o.fly) { o.pause = 99; o.vx = 0; o.vy = 0; o.tx = o.x; o.ty = o.y; if (G.time >= o.pop.t0 + o.pop.dur) { var bx = o.x, by = o.y, br = o.r; o.pop = null; animalBlow(bx, by, br); if (MP.on) mpSend({ t: 'hz', k: 'blow', x: r1(bx), y: r1(by), r: r1(br) }); breakObstacle(o, false, 'run'); } } }
     if (G.ufo) { G.ufo.t += dt; if (G.ufo.gone || G.ufo.t > G.ufo.dur + 6) G.ufo = null; }
     if (G.nuke) {
       G.nuke.t += dt;
@@ -7485,7 +7568,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (G.zap && G.state === 'roll' && !b.hidden && !G.air) {
       for (i = G.obs.length - 1; i >= 0; i--) {
         o = G.obs[i]; if (!isAnimal(o) || o.fly) continue;
-        if (Math.hypot(o.x - b.x, o.y - b.y) < o.r + 52 * (G.zapLv || 1)) { burst(o.x, o.y, spc() || (G.zapLv || 1) > 1 ? zapCols(G.zapLv || 1).h : '#fff7a8', 14, 150, 0.6); burst(b.x, b.y, zapCols(G.zapLv || 1).h, 6, 100, 0.4); sfx.zap(); breakObstacle(o, false, 'zap'); }
+        if (Math.hypot(o.x - b.x, o.y - b.y) < o.r + 52 * (G.zapLv || 1)) { burst(o.x, o.y, spc() || (G.zapLv || 1) > 1 ? zapCols(G.zapLv || 1).h : '#fff7a8', 14, 150, 0.6); burst(b.x, b.y, zapCols(G.zapLv || 1).h, 6, 100, 0.4); sfx.zap(); breakObstacle(o, false, spc() ? 'zap' : 'cook'); }
       }
       oppBalls().forEach(function (p) { if (Math.hypot(p.x - b.x, p.y - b.y) < 56 * (G.zapLv || 1)) { burst(p.x, p.y, zapCols(G.zapLv || 1).h, 16, 160, 0.6); sfx.zap(); oppHome(p, pname(p.idx) + (spc() ? "'s ball was blasted back to its start." : "'s ball was zapped back to its start.")); } });
     }
@@ -7517,6 +7600,22 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (G.bh) bhSuck(dt, true);
     if (G.hungry) pkHungry(dt);
   }
+  /* an animal that eats grows by twice the size of its meal */
+  function growEat(o, pr) {
+    var r0 = o.r0 || (o.r0 = o.r), nr = Math.min(r0 * 2.5, o.r + 0.5 * (pr || R));
+    if (o.reach !== undefined) o.reach += nr - o.r;
+    o.r = nr; o.gs = nr / r0;
+  }
+  /* the biggest animal, having eaten a ball after eating everyone else, swells up and bursts */
+  function animalInflate(o) { o.pop = { t0: G.time, dur: 2.4 }; o.pause = 99; o.vx = 0; o.vy = 0; o.tx = o.x; o.ty = o.y; }
+  function animalBlow(x, y, r) {
+    var L = G.L;
+    burst(x, y, '#ffb347', 30, 260, 0.9); burst(x, y, '#3a3028', 22, 160, 1.3); burst(x, y, '#9bd05a', 14, 140, 1.0); HZFX.push({ k: 'flash', x: 0, y: 0, t: 0, life: 0.2 });
+    sfx.fart(); if (!L.scorch) L.scorch = []; L.scorch.push({ x: x, y: y, r: Math.max(46, r * 1.7) });
+  }
+  sfx.fart = function () {   /* the final burst is a plain pop and explosion */
+    noiseBurst(0.12, 2400, 0.8, 0.5, 'sfx'); tone(220, 0.18, 'sine', 0.4, 50); noiseBurst(0.6, 500, 0.7, 0.4, 'sfx', 0.04); tone(70, 0.7, 'sine', 0.3, 28, 0.03);
+  };
   function pkHungry(dt) {
     var L = G.L, b = G.ball, an = [], i, j, o, t, best, bd, d, sp, a, nx, ny, prey, balls = oppBalls();
     for (i = 0; i < G.obs.length; i++) if (isAnimal(G.obs[i]) && !G.obs[i].fly) an.push(G.obs[i]);
@@ -7530,9 +7629,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       balls.forEach(function (p) { if (p.rave) return; var dd = Math.hypot(p.x - o.x, p.y - o.y); if (dd < 200 && dd < bd + 60) { bd = dd; best = { x: p.x, y: p.y, r: R, opp: p }; } });
       if (!best) continue;
       if (bd < o.r + best.r) {
-        if (best.an) { sfx.chomp(); breakObstacle(best.an, false, 'run'); o.chompT = G.time; }
-        else if (best.ball) { G.eater = o; handle('eaten'); if (an.length === 1) { o.dieAt = G.time + 1.6; G.hungry = false; } }
-        else if (best.opp) { burst(best.x, best.y, '#ffffff', 10, 90, 0.5); sfx.chomp(); oppHome(best.opp, pname(best.opp.idx) + "'s ball was eaten by a hungry animal."); o.chompT = G.time; if (an.length === 1) { o.dieAt = G.time + 1.6; G.hungry = false; } }
+        if (best.an) { sfx.chomp(); growEat(o, best.an.r); breakObstacle(best.an, false, 'run'); chompFx(o); }
+        else if (best.ball) { G.eater = o; handle('eaten'); growEat(o, R); if (an.length === 1) { animalInflate(o); G.hungry = false; } }
+        else if (best.opp) { burst(best.x, best.y, '#ffffff', 10, 90, 0.5); sfx.chomp(); oppHome(best.opp, pname(best.opp.idx) + "'s ball was eaten by a hungry animal."); chompFx(o); growEat(o, R); if (an.length === 1) { animalInflate(o); G.hungry = false; } }
         continue;
       }
       sp = (ANIMALS[o.kind].r > 20 ? 60 : 85) * dt; a = Math.atan2(best.y - o.y, best.x - o.x);
@@ -7544,11 +7643,22 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     }
   }
   /* ----- drawing ----- */
+  var ICONSPACE = null, PKURL = {};
+  /* the very same pickup icon the game draws, rendered once to an image for the guide */
+  function pkIconURL(ty, sp) {
+    var key = ty + (sp ? 's' : ''), c, c2, sv = ctx, ss = ICONSPACE;
+    if (PKURL[key]) return PKURL[key];
+    c = document.createElement('canvas'); c.width = c.height = 64; c2 = c.getContext('2d');
+    try { ctx = c2; ICONSPACE = !!sp; pkIcon(ty, 32, 32, 0.6, 1.5); } catch (e) {}
+    ctx = sv; ICONSPACE = ss;
+    PKURL[key] = c.toDataURL();
+    return PKURL[key];
+  }
   function pkIcon(ty, x, y, t, s) {
-    var c = (spc() && SPC_COL[ty]) || PKCOL[ty], i;
+    var isp = ICONSPACE === null ? spc() : ICONSPACE, c = (isp && SPC_COL[ty]) || PKCOL[ty], i;
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
     var gl = ctx.createRadialGradient(0, 0, 2, 0, 0, 17); gl.addColorStop(0, c + 'aa'); gl.addColorStop(1, c + '00'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, 17, 0, 6.2832); ctx.fill();
-    if (spc() && (ty === 'zap' || ty === 'mow' || ty === 'pork' || ty === 'nuke')) {
+    if (isp && (ty === 'zap' || ty === 'mow' || ty === 'pork' || ty === 'nuke')) {
       if (ty === 'zap') { ctx.rotate(t * 1.5); ctx.fillStyle = '#6fb4ff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.beginPath(); for (i = 0; i < 16; i++) { var sr = i % 2 ? 4.5 : 10; ctx.lineTo(Math.cos(i * 0.3927) * sr, Math.sin(i * 0.3927) * sr); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 3, 0, 6.2832); ctx.fill(); }
       else if (ty === 'mow') { ctx.rotate(-0.785); ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(-9, -3); ctx.lineTo(-15 - Math.sin(t * 20) * 2, 0); ctx.lineTo(-9, 3); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#f4f6fa'; ctx.strokeStyle = '#4a1008'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-9, -4); ctx.lineTo(5, -4); ctx.quadraticCurveTo(13, 0, 5, 4); ctx.lineTo(-9, 4); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#d63a2a'; ctx.beginPath(); ctx.moveTo(5, -4); ctx.quadraticCurveTo(13, 0, 5, 4); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(-7, -4); ctx.lineTo(-11, -8); ctx.lineTo(-3, -4); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(-7, 4); ctx.lineTo(-11, 8); ctx.lineTo(-3, 4); ctx.closePath(); ctx.fill(); }
       else if (ty === 'pork') { ctx.fillStyle = '#dff5cf'; ctx.strokeStyle = '#4a8a3a'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.ellipse(0, 0, 7, 9.5, 0, 0, 6.2832); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#4fae5a'; ctx.beginPath(); ctx.arc(-2.5, -3, 1.6, 0, 6.2832); ctx.arc(2.5, 2.5, 2, 0, 6.2832); ctx.arc(-1.5, 5, 1.2, 0, 6.2832); ctx.fill(); }
@@ -7573,6 +7683,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       ctx.strokeStyle = '#2a2a38'; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 1, 7.5, Math.PI, 0); ctx.stroke();
       ctx.fillStyle = '#ff4fd8'; ctx.strokeStyle = '#2a2a38'; ctx.lineWidth = 1.1; ctx.fillRect(-10, -1, 5, 9); ctx.strokeRect(-10, -1, 5, 9); ctx.fillRect(5, -1, 5, 9); ctx.strokeRect(5, -1, 5, 9);
       ctx.fillStyle = 'hsl(' + ((t * 200) % 360) + ',100%,70%)'; ctx.font = '700 8px system-ui'; ctx.textAlign = 'center'; ctx.fillText('\u266A', 0, 6 - 2 * Math.abs(Math.sin(t * 6)));
+    } else if (ty === 'fish') {
+      ctx.rotate(Math.sin(t * 3) * 0.25); ctx.fillStyle = '#5ab6e8'; ctx.strokeStyle = '#1b5b86'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(13, -6); ctx.lineTo(12, 0); ctx.lineTo(13, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(-2, 0, 9, 5.2, 0, 0, 6.2832); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#bfe8fa'; ctx.beginPath(); ctx.ellipse(-2, 2, 6.5, 2.2, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#3a8fc0'; ctx.beginPath(); ctx.moveTo(-3, -4.6); ctx.lineTo(1, -8); ctx.lineTo(3, -4.2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-7, -1, 1.8, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(-7.4, -1, 0.9, 0, 6.2832); ctx.fill();
     } else if (ty === 'hole') {
       ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, 6.2832); ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = '#a56bff';
       for (i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(0, 0, 9 + i * 2, t * 3 + i * 2, t * 3 + i * 2 + 2.2); ctx.stroke(); }
@@ -7762,17 +7879,32 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     }
     if (G.aliens.length > arr.length) G.aliens.length = arr.length;
   }
+  sfx.alien = function (vol, excited) {
+    var n = 2 + (Math.random() * 3 | 0), i, f0 = excited ? 880 : 520, f;
+    for (i = 0; i < n; i++) {
+      f = f0 * (0.7 + Math.random() * 0.9);
+      tone(f, 0.08 + Math.random() * 0.08, 'sine', 0.05 * vol, f * (0.55 + Math.random() * 1.2), i * (excited ? 0.07 : 0.11), 'animal');
+      tone(f * 1.51, 0.07, 'triangle', 0.016 * vol, f * (0.8 + Math.random()), i * (excited ? 0.07 : 0.11) + 0.02, 'animal');
+    }
+  };
   function alienUpdate(dt) {
     var L = G.L, A = G.aliens, b = G.ball, i, j, a, o, best, bd, d, ang, sp, nx, ny, auth = !watching(), balls = oppBalls(), seeing;
     if (!A || !A.length) return;
     for (i = A.length - 1; i >= 0; i--) {
       a = A[i]; a.t += dt;
+      a.snd = (a.snd === undefined ? 0.4 + Math.random() * 2 : a.snd) - dt;
+      if (a.snd <= 0) {   /* aliens chatter, and squeal when they have spotted something to kill */
+        var d0 = Math.hypot(b.x - a.x, b.y - a.y), sees = auth ? !!a.see : d0 < 300;
+        a.snd = sees ? 0.45 + Math.random() * 0.8 : 2.2 + Math.random() * 3.5;
+        if (d0 < 750) sfx.alien(clamp(1.1 - d0 / 750, 0.15, 1), sees);
+      }
       if (!auth && a.tx !== undefined && G.time - (a.sn || -9) < 0.8) { a.x += (a.tx - a.x) * Math.min(1, dt * 14); a.y += (a.ty - a.y) * Math.min(1, dt * 14); continue; }
       if (a.t > a.life) { burst(a.x, a.y, '#7dff9a', 8, 70, 0.5); A.splice(i, 1); continue; }
       best = null; bd = 1e9;
       if (!b.hidden && !G.air && !ghostOn() && !raveOn() && (G.state === 'aim' || G.state === 'roll')) { d = Math.hypot(b.x - a.x, b.y - a.y); if (d < 300 && clearLine(a.x, a.y, b.x, b.y)) { bd = d; best = { x: b.x, y: b.y, ball: 1 }; } }
       for (j = 0; j < balls.length; j++) { d = Math.hypot(balls[j].x - a.x, balls[j].y - a.y); if (d < 300 && d < bd && clearLine(a.x, a.y, balls[j].x, balls[j].y)) { bd = d; best = { x: balls[j].x, y: balls[j].y, opp: balls[j] }; } }
       for (j = 0; j < G.obs.length; j++) { o = G.obs[j]; if (!isAnimal(o) || o.fly) continue; d = Math.hypot(o.x - a.x, o.y - a.y); if (d < 260 && d < bd && clearLine(a.x, a.y, o.x, o.y)) { bd = d; best = { x: o.x, y: o.y, an: o }; } }
+      a.see = !!best;
       if (best) {
         ang = Math.atan2(best.y - a.y, best.x - a.x); a.f = ang; sp = 105 * dt;
         if (auth && bd < 14) {
@@ -8090,16 +8222,17 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     ['⚡', 'Lightning', 'Sparking yellow diamond. Your next 2 shots are overcharged (extra power) and zap any animal or waiting ball that comes close.'],
     ['👻', 'Ghost', 'Misty smoke ball with a ghostly trail. For 2 shots the ball passes through animals, webs, fans, wind, long grass, pits, water, geysers, vehicles, crabs, waves, tornados and lightning. Walls, rocks and trees still block it.'],
     ['🛸', 'UFO', 'Glowing green gem with stars. A UFO beams you up and drops you near the hole. One use.'],
-    ['💣', 'Nuke', 'A little bomb. A bomber drops a bomb on the hole and makes it 3 times bigger. Any ball right next to the blast is destroyed and sent back to its start; a ball a little further away is blown back. One use.'],
+    ['💣', 'Nuke', 'A little bomb. A bomber drops a bomb on the hole and makes it 3 times bigger. Animals near the blast are killed or thrown back. Any ball right next to the blast is destroyed and sent back to its start; a ball a little further away is blown back. One use.'],
     ['🕳️', 'Black hole', 'A tiny black hole. The hole turns into one and swallows everything: creatures, crates, coins, even the ground and walls, which crumble and fall in. Rubble that hits your ball knocks it toward the hole. The next 3 to 5 holes take place in space: every hole is an open hatch, dodge the meteors. If anyone fails to pot the last hatch, another space hole is added, and everyone must pot the final UFO hole, which has a sign saying "Ride back home". One use.'],
-    ['🥩', 'Pork chop', 'Every animal gets a skull over its head and goes hunting. They eat each other and any ball they spot. The last animal eats itself. One use.'],
+    ['🥩', 'Pork chop', 'Every animal gets a skull over its head and goes hunting. They eat each other and any ball they spot. Every animal that eats something grows a little. The last animal alive, now enormous, inflates after eating a ball, then pops with an explosion, leaving a charred blast mark and a gravestone. One use.'],
+    ['🐟', 'Fish', 'A little blue fish, only found on levels with cats. Any cat close to you smells it, runs over, picks your ball up and drops it straight into the hole. If no cat is close enough, the fish is wasted.'],
     ['🎧', 'Headphones', 'Pink headphones. Your ball wears them for 3 turns with a disco light show: animals will not hurt you, they just stop and dance to your music.'],
     ['💎', 'Sky diamond', 'Very rare. If a glowing coin drifts into an erupting geyser, or lightning (a storm or your own Lightning) strikes it, it is blasted into the sky, a storm rolls in and a huge lightning strike hits the middle of the map, leaving a glowing white diamond. It pushes balls away, so hit it at full power to take it for 10 points. Lightning that strikes a gold coin turns it into a glowing one.'],
     ['🚜', 'Lawnmower', 'Your next 3 shots cut through long grass and leave a mown trail everyone can use.'],
     ['🔁', 'Stacking', 'Pick up Lightning, Ghost or the Lawnmower again while it is still active and it doubles: twice the shots, and Lightning also gets twice the power and reach (and changes colour: purple, then red).'],
     ['🌌', 'Space levels', 'No wind, storms or friction worries: the ball glides. There are no animals, but space cats in helmets float about, spot a ball from further away than ordinary cats, keep swatting for longer, swat at a ball that comes close and bump it if they drift into it. Holes are open hatches and the last one is the UFO home. Coins are worth double. Pickups change in space:'],
     ['⭐', 'Neutron star', 'Space version of Lightning. Your ball turns into a fast blue star that lashes beams of light from the ball to animals and balls that come close, zapping them. Combine it with a Rocket for a blazing ball of death that blasts through walls and everything else straight to the hole.'],
-    ['🚀', 'Rocket', 'Space version of the Lawnmower. Your next 2 shots burn with constant thrust: the ball keeps flying around, obliterating any animal or ball it hits, until the fuel runs out (about 7 seconds).'],
+    ['🚀', 'Rocket', 'Space version of the Lawnmower. Your next 2 shots burn with constant thrust: the ball keeps flying around, obliterating any animal or ball it hits, until the fuel runs out (about 16 seconds) with a huge, relentless thrust.'],
     ['🥚', 'Alien egg', 'Space version of the Pork chop. It hatches little aliens that kill any animal or ball they see.'],
     ['🛸', 'UFO blast', 'Space version of the Nuke. A UFO blasts the hole into a huge one that sucks everything nearby in. Black holes never appear in space.']
   ];
@@ -8114,6 +8247,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     ['🏳️', 'Placing the ball', 'On the first shot of a hole, tap inside the green start circle to place your ball.'],
     ['🔍', 'Zoom', 'Pinch or use the mouse wheel to zoom the course.']
   ];
+  var GICON = { 'Lightning': ['zap', 0], 'Ghost': ['ghost', 0], 'UFO': ['ufo', 0], 'Nuke': ['nuke', 0], 'Black hole': ['hole', 0], 'Pork chop': ['pork', 0], 'Headphones': ['phones', 0], 'Lawnmower': ['mow', 0], 'Fish': ['fish', 0], 'Neutron star': ['zap', 1], 'Rocket': ['mow', 1], 'Alien egg': ['pork', 1], 'UFO blast': ['nuke', 1] };
+  /* guide rows for pickups show the literal icon the game draws on the course */
+  function guideIcon(r) { var g = GICON[r[1]]; if (!g) return r; try { return ['<img class="pkimg" alt="" src="' + pkIconURL(g[0], g[1]) + '">', r[1], r[2]]; } catch (e) { return r; } }
   function guideRows(rows, icons) { return '<ul class="legend' + (icons ? '' : ' noic') + '">' + rows.map(function (r) { return '<li>' + (!icons ? '' : r[0].charAt(0) === '<' ? r[0] : '<span class="ic">' + r[0] + '</span>') + '<div><b>' + r[1] + '</b><span>' + r[2] + '</span></div></li>'; }).join('') + '</ul>'; }
   function guideTab(t) {
     var h = '', i;
@@ -8131,7 +8267,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       }).join('');
     }
     if (t === 'animals') { return guideRows(Object.keys(GUIDE_ANIMALS).map(function (k) { return GUIDE_ANIMALS[k]; })); }
-    if (t === 'pickups') return guideRows([['📦', 'Crates', 'Gold coins are hidden in crates, and some crates hold a pickup. Smash it and you collect the pickup straight away (a little tag shows what you got). If an animal or another ball breaks it instead, the contents spill out for anyone to grab.']], true) + '<hr style="border:0;border-top:1px solid var(--line, rgba(128,128,128,0.35));margin:10px 0">' + guideRows(GUIDE_PICKUPS, true);
+    if (t === 'pickups') return guideRows([['📦', 'Crates', 'Gold coins are hidden in crates, and some crates hold a pickup. Smash it and you collect the pickup straight away (a little tag shows what you got). If an animal or another ball breaks it instead, the contents spill out for anyone to grab.']], true) + '<hr style="border:0;border-top:1px solid var(--line, rgba(128,128,128,0.35));margin:10px 0">' + guideRows(GUIDE_PICKUPS.map(guideIcon), true);
     if (t === 'hazards') return guideRows(GUIDE_HAZARDS.filter(function (r) { return r[2].indexOf('See the') !== 0; }));
     return guideRows(GUIDE_RULES);
   }
