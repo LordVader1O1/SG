@@ -2452,7 +2452,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
 
   /* ---------- overlays ---------- */
-  var VERSION = 'Version 137';
+  var VERSION = 'Version 138';
   function setOverlay(html) {
     overlay.innerHTML = html + '<div class="ver corner">' + VERSION + '</div>';
     overlay.hidden = false;
@@ -4919,7 +4919,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     try {
       var pc = newPC(c); wireDC(c, pc.createDataChannel('sg'));
       pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () { return gatherIce(pc); }).then(function () { return packDesc(pc.localDescription, !!c.auto); })
-        .then(function (code) { if (c.pc !== pc) return; c.invite = code; c.building = false; c.born = Date.now(); if (c.auto) roomSend({ t: 'offer', g: c.gid, d: code }); showHostCard(); }).catch(bad);
+        .then(function (code) { if (c.pc !== pc) return; c.invite = code; c.building = false; c.born = Date.now(); if (c.auto) { roomSend({ t: 'offer', g: c.gid, d: code }); c.status = 'Waiting for their reply…'; } showHostCard(); }).catch(bad);
     } catch (e) { bad(); }
   }
   function regenSlot(c, why) {
@@ -4973,11 +4973,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
         if (c) return;
         if (MP.started || MP.conns.length >= 3) { roomSend({ t: 'full', g: m.g }); return; }
         c = { k: MP.conns.length, me: MP.conns.length + 1, pc: null, dc: null, invite: '', txt: '', joined: false, status: 'Connecting…', building: true, auto: true, gid: m.g };
-        MP.conns.push(c); buildOffer(c); showHostCard();
+        c.status = 'Someone joined. Setting up…'; MP.conns.push(c); buildOffer(c); showHostCard();
         c.dropT = setTimeout(function () { if (MP.on && MP.host && !c.joined && MP.conns.indexOf(c) >= 0) { connGone(c); } }, 40000);
       } else if (m.t === 'answer' && typeof m.g === 'string' && typeof m.d === 'string') {
         c = MP.conns.filter(function (x) { return x.gid === m.g; })[0];
-        if (c && !c.joined && c.pc && !c.accepted) { c.accepted = true; acceptCode(c, m.d); }
+        if (c && !c.joined && c.pc && !c.accepted) { c.accepted = true; c.status = 'Linking up…'; showHostCard(); acceptCode(c, m.d); }
       }
     }, function () { MP.room = code; showHostCard(); },
     function () { roomClose(); MP.room = ''; MP.roomErr = true; if (MP.on && MP.host && !MP.conns.length) addSlot(); showHostCard(); });
@@ -4988,24 +4988,26 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (code.length !== 5) { MP.status = 'Type the 5 letter room code.'; showJoinCard(); return; }
     mpLeave(); MP.host = false; MP.me = 1; MP.on = true; MP.status = '';
-    setOverlay('<div class="card"><h3>Joining ' + code + '…</h3><p>Connecting to the host. This takes a few seconds.</p><div class="actions"><button class="btn secondary" type="button" data-act="menu">Cancel</button></div></div>');
-    function fail(msg) { roomClose(); var keep = code; mpLeave(); MP.prefill = ''; MP.roomPre = keep; MP.status = msg; showJoinCard(); }
+    function step(t) { if (!MP.on || MP.host || MP.joined) return; setOverlay('<div class="card"><h3>Joining ' + code + '…</h3><p>' + t + '</p><div class="actions"><button class="btn secondary" type="button" data-act="menu">Cancel</button></div></div>'); }
+    step('Reaching the room service…');
+    function fail(msg) { roomClose(); var keep = code; mpLeave(); MP.prefill = ''; MP.roomPre = keep; MP.status = msg; MP.openLong = true; showJoinCard(); }
     roomListen(code, '1m', function (m) {
       var up;
       if (!MP.on || MP.host || m.g !== gid) return;
       if (m.t === 'full') { fail('That game is full or already started.'); return; }
       if (m.t === 'offer' && typeof m.d === 'string' && !got) {
-        got = true; clearTimeout(MP.roomT);
+        got = true; clearTimeout(MP.roomT); step('The host answered. Setting up the direct link…');
         unpackDesc(m.d).then(function (d) {
           if (d.type !== 'offer') throw new Error('bad');
           var pc;
           up = MP.up = {}; pc = newPC(up); MP.pc = pc; pc.ondatachannel = function (e) { wireDC(up, e.channel); };
           return pc.setRemoteDescription(d).then(function () { return pc.createAnswer(); }).then(function (a) { return pc.setLocalDescription(a); }).then(function () { return gatherIce(pc); }).then(function () { return packDesc(pc.localDescription, true); })
-            .then(function (rc) { if (up.pc !== pc) return; roomSend({ t: 'answer', g: gid, d: rc }); MP.roomT = setTimeout(function () { if (MP.on && !MP.host && !MP.joined) fail('Could not connect to the host. Try again, or use a long code instead.'); }, 30000); });
-        }).catch(function () { fail('Could not connect to the host. Try again.'); });
+            .then(function (rc) { if (up.pc !== pc) return; roomSend({ t: 'answer', g: gid, d: rc }); step('Linking up with the host…'); MP.roomT = setTimeout(function () { if (MP.on && !MP.host && !MP.joined) fail('Found the host but the direct link would not open (link: ' + (pc.iceConnectionState || '?') + '). Some Wi-Fi networks block devices from talking to each other. Try the long codes, or mobile data on one phone.'); }, 25000); });
+        }).catch(function (er) { fail('Could not set up the link: ' + ((er && er.message) || 'unknown error').slice(0, 80)); });
       }
     }, function () {
-      function ask() { if (!MP.on || MP.host || got) return; if (++tries > 4) { fail('Could not find that room. Check the code and try again.'); return; } roomSend({ t: 'join', g: gid }); MP.roomT = setTimeout(ask, 3500); }
+      step('Asking the host to let you in…');
+      function ask() { if (!MP.on || MP.host || got) return; if (++tries > 4) { fail('The host did not answer. Check the code, and that the host is still on the invite screen.'); return; } roomSend({ t: 'join', g: gid }); MP.roomT = setTimeout(ask, 3500); }
       ask();
     }, function () { fail('Could not reach the room service. Check your connection, or use a long code instead.'); });
   }
@@ -5095,7 +5097,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       (useLong ? '' : '<p>Type the 5 letter room code your friend is showing.</p><input id="roomIn" class="roomin" type="text" maxlength="5" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ABCDE" value="' + (MP.roomPre || '') + '">' +
       (MP.status ? '<p style="color:var(--accent)">' + MP.status + '</p>' : '') +
       '<div class="actions"><button class="btn" type="button" data-act="mpjoinroom">Join</button><button class="btn secondary" type="button" data-act="menu">Back</button></div>') +
-      '<details class="longcode"' + (useLong ? ' open' : '') + '><summary>Have a long invite code instead?</summary><p>Paste the invite code your friend sent (or open their invite link).</p>' +
+      '<details class="longcode"' + (useLong || MP.openLong ? ' open' : '') + '><summary>Have a long invite code instead?</summary><p>Paste the invite code your friend sent (or open their invite link).</p>' +
       '<textarea id="invIn" class="codebox" rows="3" spellcheck="false" placeholder="Invite code…">' + (MP.prefill || '') + '</textarea>' +
       (useLong && MP.status ? '<p style="color:var(--accent)">' + MP.status + '</p>' : '') +
       '<div class="actions"><button class="btn" type="button" data-act="mpreply">Make reply code</button>' + (useLong ? '<button class="btn secondary" type="button" data-act="menu">Back</button>' : '') + '</div></details></div>');
