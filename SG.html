@@ -116,6 +116,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .slot { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; text-align: left; }
 .slot .st { font-size: calc(12px * var(--ts, 1)); color: var(--muted, inherit); }
 .mpbar .chip { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: calc(14px * var(--ts, 1)); padding: 7px 12px; border-radius: 999px; border: 2px solid var(--line); background: var(--surface); }
+.roombox { text-align: center; }
+.roomcode { font-family: var(--font-mono); font-size: 40px; font-weight: 600; letter-spacing: 0.22em; padding: 6px 0 10px 0.22em; user-select: all; }
+.roomin { font-family: var(--font-mono); font-size: 30px; font-weight: 600; letter-spacing: 0.22em; text-align: center; text-transform: uppercase; width: 100%; box-sizing: border-box; padding: 10px; border-radius: 12px; border: 1.5px solid currentColor; background: transparent; color: inherit; }
+.longcode { margin-top: 8px; } .longcode summary { cursor: pointer; opacity: 0.75; }
 .mpbar .chip b { font-family: var(--font-mono); font-weight: 500; }
 .mpbar .chip .mp { display: inline-flex; gap: 2px; align-items: center; }
 .mpbar .chip .mp i { width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid currentColor; opacity: 0.45; box-sizing: border-box; }
@@ -417,8 +421,22 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   var AC = null, soundOn = true;
   function ensureAudio() {
     if (AC) { if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} } return; }
-    try { var C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); if (AC) { makeBuses(); setTimeout(function () { try { catLoad(); thLoad(); } catch (e) {} }, 300); setTimeout(function () { try { musicInit(); } catch (e) {} }, 0); } } catch (e) {}
+    try { var C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); if (AC) { try { AC.onstatechange = function () { if (AC.state !== 'running') unlockN = 0; }; } catch (e) {} makeBuses(); setTimeout(function () { try { catLoad(); thLoad(); } catch (e) {} }, 300); setTimeout(function () { try { musicInit(); } catch (e) {} }, 0); } } catch (e) {}
   }
+  /* phones and tablets only let sound start from a real tap, and iOS also mutes Web Audio when the ringer switch is off unless the page asks for 'playback' audio */
+  var SILENT = 'data:audio/wav;base64,UklGRpgiAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YXQiAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=', silentEl = null, unlockN = 0;
+  function unlockAudio() {
+    if (AC && AC.state === 'running' && unlockN > 0) return;
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e0) {}
+    ensureAudio();
+    if (!AC) return;
+    try { if (AC.state !== 'running') AC.resume(); } catch (e1) {}
+    try { var sb = AC.createBuffer(1, 1, 22050), ss = AC.createBufferSource(); ss.buffer = sb; ss.connect(AC.destination); ss.start(0); } catch (e2) {}
+    if (!(navigator.audioSession) && !silentEl) { try { silentEl = new Audio(SILENT); silentEl.loop = true; silentEl.volume = 0.01; silentEl.setAttribute('playsinline', ''); var pr = silentEl.play(); if (pr && pr.catch) pr.catch(function () { silentEl = null; }); } catch (e3) { silentEl = null; } }
+    unlockN++;
+  }
+  ['touchend', 'pointerup', 'click', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlockAudio, { capture: true, passive: true }); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && AC && AC.state !== 'running') { try { AC.resume(); } catch (e) {} } });
   function tone(f, d, type, g, to, delay, bus) {
     if (!AC || !soundOn) return;
     try {
@@ -2434,7 +2452,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
 
   /* ---------- overlays ---------- */
-  var VERSION = 'Version 134';
+  var VERSION = 'Version 137';
   function setOverlay(html) {
     overlay.innerHTML = html + '<div class="ver corner">' + VERSION + '</div>';
     overlay.hidden = false;
@@ -4746,7 +4764,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 
   /* ----- lobby ----- */
   /* peer to peer over WebRTC. There is no server: the players swap an invite code and a reply code by hand (or by link). */
-  var RTC_CFG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] };
+  /* Relay servers for networks where a direct link is impossible (mobile data, strict routers). Fill this in with your own TURN details,
+     e.g. [{ urls: 'turn:HOST:80', username: 'USER', credential: 'PASS' }, { urls: 'turns:HOST:443?transport=tcp', username: 'USER', credential: 'PASS' }] */
+  var TURN_SERVERS = [];
+  var RTC_CFG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }].concat(TURN_SERVERS) };
   function b64e(bytes) { var t = '', i; for (i = 0; i < bytes.length; i++) t += String.fromCharCode(bytes[i]); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function b64d(str) { str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; var t = atob(str), a = new Uint8Array(t.length), i; for (i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; }
   function streamBytes(Ctor, bytes) { var st = new Ctor('deflate-raw'), w = st.writable.getWriter(); w.write(bytes); w.close(); return new Response(st.readable).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
@@ -4767,12 +4788,22 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     var sdp = desc.sdp, uf = /a=ice-ufrag:(\S+)/.exec(sdp), pw = /a=ice-pwd:(\S+)/.exec(sdp), fp = /a=fingerprint:sha-256 ([0-9A-Fa-f:]+)/.exec(sdp), re = /^a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ (host|srflx)/gm, m, c = [], out, i, f, ib, mm;
     if (!uf || !pw || !fp || uf[1].length > 255 || pw[1].length > 255 || /m=(audio|video)/.test(sdp)) return null;
     f = fp[1].split(':'); if (f.length !== 32) return null;
-    while ((m = re.exec(sdp))) {
-      mm = /^([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})\.local$/i.exec(m[1]);
-      if (mm) { ib = (mm[1] + mm[2] + mm[3] + mm[4] + mm[5]).match(/../g).map(function (x) { return parseInt(x, 16); }); c.push([4 | (m[3] === 'srflx' ? 2 : 0)].concat(ib, [(+m[2]) >> 8, (+m[2]) & 255])); continue; }
-      ib = ipBytes(m[1]); if (!ib) continue;
-      c.push([(ib.length === 16 ? 1 : 0) | (m[3] === 'srflx' ? 2 : 0)].concat(ib, [(+m[2]) >> 8, (+m[2]) & 255]));
-    }
+    var all = [], pick = [], best;
+    while ((m = re.exec(sdp))) all.push({ ip: m[1], port: +m[2], srf: m[3] === 'srflx', mdns: /\.local$/i.test(m[1]), v6: m[1].indexOf(':') >= 0 });
+    /* only the few addresses that can really matter go into the code: the public one, one local one and one IPv6; VPN, Docker and other extra interfaces are dropped to keep it short */
+    function rank(q) { return /^192\.168\./.test(q.ip) ? 0 : /^10\./.test(q.ip) ? 1 : /^172\.(1[6-9]|2\d|3[01])\./.test(q.ip) ? 2 : /^169\.254\./.test(q.ip) ? 9 : 3; }
+    function first(f, sortFn) { var l = all.filter(f); if (sortFn) l.sort(sortFn); return l[0]; }
+    best = first(function (q) { return q.srf && !q.v6 && !q.mdns; }); if (best) pick.push(best);
+    best = first(function (q) { return !q.srf && !q.v6 && !q.mdns; }, function (x, y) { return rank(x) - rank(y); }); if (best && rank(best) < 9) pick.push(best);
+    best = first(function (q) { return q.v6 && !q.mdns && /^[23]/i.test(q.ip); }); if (best) pick.push(best);
+    if (!pick.length) { best = first(function (q) { return q.mdns; }); if (best) pick.push(best); }
+    if (!pick.length) pick = all.slice(0, 2);
+    pick.forEach(function (q) {
+      mm = /^([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})\.local$/i.exec(q.ip);
+      if (mm) { ib = (mm[1] + mm[2] + mm[3] + mm[4] + mm[5]).match(/../g).map(function (x) { return parseInt(x, 16); }); c.push([4 | (q.srf ? 2 : 0)].concat(ib, [q.port >> 8, q.port & 255])); return; }
+      ib = ipBytes(q.ip); if (!ib) return;
+      c.push([(ib.length === 16 ? 1 : 0) | (q.srf ? 2 : 0)].concat(ib, [q.port >> 8, q.port & 255]));
+    });
     if (!c.length || c.length > 12) return null;
     out = [desc.type === 'offer' ? 1 : 2, c.length, uf[1].length];
     for (i = 0; i < uf[1].length; i++) out.push(uf[1].charCodeAt(i));
@@ -4803,9 +4834,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       'a=ice-ufrag:' + uf, 'a=ice-pwd:' + pw, 'a=ice-options:trickle', 'a=fingerprint:sha-256 ' + fp.join(':'), 'a=setup:' + (type === 1 ? 'actpass' : 'active'), 'a=mid:0', 'a=sctp-port:5000', 'a=max-message-size:262144'].concat(cand).join('\r\n') + '\r\n';
     return { type: type === 1 ? 'offer' : 'answer', sdp: sdp };
   }
-  function packDesc(desc) {
+  function packDesc(desc, full) {
     var lite = null;
-    try { lite = packLite(desc); } catch (e) {}
+    if (!full) try { lite = packLite(desc); } catch (e) {}
     if (lite) return Promise.resolve('SG2.' + b64e(lite));
     var bytes = new TextEncoder().encode(JSON.stringify({ t: desc.type === 'offer' ? 'o' : 'a', s: desc.sdp }));
     if (window.CompressionStream) return streamBytes(CompressionStream, bytes).then(function (u) { return 'SG1.' + b64e(u); });
@@ -4833,17 +4864,19 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (!MP.on) return;
     if (MP.host) {
       var was = c.joined;
-      c.joined = false; clearTimeout(c.goneT); clearTimeout(c.acceptT);
+      c.joined = false; clearTimeout(c.goneT); clearTimeout(c.acceptT); clearTimeout(c.dropT);
       try { if (c.dc) { c.dc.onclose = null; c.dc.close(); } } catch (e) {}
       try { if (c.pc) { c.pc.onconnectionstatechange = null; c.pc.close(); } } catch (e) {}
       c.dc = null; c.pc = null;
       if (MP.started) { if (was && !MP.out[c.me]) { mpSend({ t: 'forfeit', i: c.me }); mpForfeit(c.me); } return; }
+      if (!was && c.auto) { MP.conns = MP.conns.filter(function (x) { return x !== c; }); MP.conns.forEach(function (x, i) { x.k = i; x.me = i + 1; }); showHostCard(); return; }
+      if (!was) { regenSlot(c, 'The connection did not work out, so here is a fresh invite. Send the new one.'); return; }
       MP.conns = MP.conns.filter(function (x) { return x !== c; });
       MP.conns.forEach(function (x, i) { x.k = i; x.me = i + 1; });
       if (was) sendRoster();
       showHostCard();
     } else if (MP.joined) mpPeerLeft();
-    else mpFail('The connection could not be made. Check that you pasted the right code, and try again with a fresh invite.');
+    else mpFail('The connection could not be made. Ask the host to tap New invite and send you the new code, then try again.');
   }
   function newPC(c) {
     var pc = new RTCPeerConnection(RTC_CFG);
@@ -4861,7 +4894,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (!MP.host) MP.dc = dc;
     dc.onopen = function () {
       if (c.dc !== dc || !MP.host) return;
-      c.joined = true; c.status = ''; clearTimeout(c.acceptT);
+      c.joined = true; c.status = ''; clearTimeout(c.acceptT); clearTimeout(c.dropT);
       connSend(c, { t: 'welcome', you: c.me, rounds: G.rounds }); sendRoster();
       if (!MP.started) showHostCard();
     };
@@ -4870,23 +4903,116 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   }
   function mpHostStart() {
     mpLeave(); MP.host = true; MP.me = 0; MP.on = true; MP.status = ''; MP.conns = [];
-    addSlot();
+    if (window.EventSource && window.fetch) { showHostCard(); roomOpen(); } else addSlot();
   }
   function addSlot() {
     if (MP.conns.length >= 3) return;
     var k = MP.conns.length, c = { k: k, me: k + 1, pc: null, dc: null, invite: '', txt: '', joined: false, status: '', building: true };
     MP.conns.push(c);
-    function bad() { c.building = false; c.status = 'Could not set up a direct connection in this browser.'; showHostCard(); }
-    try {
-      var pc = newPC(c); wireDC(c, pc.createDataChannel('sg'));
-      pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () { return gatherIce(pc); }).then(function () { return packDesc(pc.localDescription); })
-        .then(function (code) { if (c.pc !== pc) return; c.invite = code; c.building = false; showHostCard(); }).catch(bad);
-    } catch (e) { bad(); }
+    buildOffer(c);
     showHostCard();
   }
+  /* (re)make a slot's invite from scratch: a fresh connection object each time, so nothing stale from an earlier try can get in the way */
+  function buildOffer(c) {
+    function bad() { c.building = false; c.status = 'Could not set up a direct connection in this browser. Tap New invite to try again.'; showHostCard(); }
+    c.building = true; c.invite = ''; c.born = Date.now();
+    try {
+      var pc = newPC(c); wireDC(c, pc.createDataChannel('sg'));
+      pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () { return gatherIce(pc); }).then(function () { return packDesc(pc.localDescription, !!c.auto); })
+        .then(function (code) { if (c.pc !== pc) return; c.invite = code; c.building = false; c.born = Date.now(); if (c.auto) roomSend({ t: 'offer', g: c.gid, d: code }); showHostCard(); }).catch(bad);
+    } catch (e) { bad(); }
+  }
+  function regenSlot(c, why) {
+    if (!MP.on || !MP.host || MP.started || c.joined) return;
+    clearTimeout(c.goneT); clearTimeout(c.acceptT);
+    try { if (c.dc) { c.dc.onclose = null; c.dc.close(); } } catch (e) {}
+    try { if (c.pc) { c.pc.onconnectionstatechange = null; c.pc.close(); } } catch (e) {}
+    c.pc = null; c.dc = null; c.txt = ''; c.status = why || '';
+    buildOffer(c); showHostCard();
+  }
+
+  /* ---- Room codes: a short code instead of long invite/reply codes ----
+     The two phones still connect directly. A free public message relay (ntfy.sh) only carries the few small setup messages, so nobody has to copy long codes around. */
+  var RELAY = 'https://ntfy.sh/';
+  function roomCode() { var al = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', i, t = '', a = new Uint8Array(5); try { crypto.getRandomValues(a); } catch (e) { for (i = 0; i < 5; i++) a[i] = Math.random() * 256; } for (i = 0; i < 5; i++) t += al[a[i] % al.length]; return t; }
+  function roomId() { var a = new Uint8Array(6), i, t = ''; try { crypto.getRandomValues(a); } catch (e) { for (i = 0; i < 6; i++) a[i] = Math.random() * 256; } for (i = 0; i < 6; i++) t += ('0' + a[i].toString(16)).slice(-2); return t; }
+  function roomSend(msg) {
+    if (!MP.room) return;
+    try { fetch(RELAY + 'sgolf-' + MP.room.toLowerCase(), { method: 'POST', body: JSON.stringify(msg) }).catch(function () {}); } catch (e) {}
+  }
+  function roomClose() {
+    if (MP.es) { try { MP.es.onmessage = null; MP.es.onerror = null; MP.es.close(); } catch (e) {} }
+    MP.es = null; clearTimeout(MP.roomT); clearTimeout(MP.roomT2);
+  }
+  function roomListen(code, since, onMsg2, onOpen, onFail) {
+    var es, seen = {}, opened = false;
+    roomClose(); MP.room = code;
+    try { es = new EventSource(RELAY + 'sgolf-' + code.toLowerCase() + '/sse' + (since ? '?since=' + since : '')); } catch (e) { onFail(); return; }
+    MP.es = es;
+    es.onopen = function () { opened = true; clearTimeout(MP.roomT2); onOpen(); };
+    es.onmessage = function (e) {
+      var d, m;
+      try { d = JSON.parse(e.data); } catch (x) { return; }
+      if (!d || d.event !== 'message' || seen[d.id]) return;
+      seen[d.id] = 1;
+      try { m = JSON.parse(d.message); } catch (x2) { return; }
+      if (m && typeof m === 'object') onMsg2(m);
+    };
+    es.onerror = function () { if (!opened) { clearTimeout(MP.roomT2); onFail(); } };
+    MP.roomT2 = setTimeout(function () { if (!opened) onFail(); }, 7000);
+  }
+  /* host side */
+  function roomOpen() {
+    var code = roomCode();
+    MP.roomErr = false; MP.room = '';
+    roomListen(code, '', function (m) {
+      var c;
+      if (!MP.on || !MP.host) return;
+      if (m.t === 'join' && typeof m.g === 'string' && /^[0-9a-f]{12}$/.test(m.g)) {
+        c = MP.conns.filter(function (x) { return x.gid === m.g; })[0];
+        if (c) return;
+        if (MP.started || MP.conns.length >= 3) { roomSend({ t: 'full', g: m.g }); return; }
+        c = { k: MP.conns.length, me: MP.conns.length + 1, pc: null, dc: null, invite: '', txt: '', joined: false, status: 'Connecting…', building: true, auto: true, gid: m.g };
+        MP.conns.push(c); buildOffer(c); showHostCard();
+        c.dropT = setTimeout(function () { if (MP.on && MP.host && !c.joined && MP.conns.indexOf(c) >= 0) { connGone(c); } }, 40000);
+      } else if (m.t === 'answer' && typeof m.g === 'string' && typeof m.d === 'string') {
+        c = MP.conns.filter(function (x) { return x.gid === m.g; })[0];
+        if (c && !c.joined && c.pc && !c.accepted) { c.accepted = true; acceptCode(c, m.d); }
+      }
+    }, function () { MP.room = code; showHostCard(); },
+    function () { roomClose(); MP.room = ''; MP.roomErr = true; if (MP.on && MP.host && !MP.conns.length) addSlot(); showHostCard(); });
+  }
+  /* guest side */
+  function mpJoinRoom(code) {
+    var gid = roomId(), tries = 0, got = false;
+    code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 5) { MP.status = 'Type the 5 letter room code.'; showJoinCard(); return; }
+    mpLeave(); MP.host = false; MP.me = 1; MP.on = true; MP.status = '';
+    setOverlay('<div class="card"><h3>Joining ' + code + '…</h3><p>Connecting to the host. This takes a few seconds.</p><div class="actions"><button class="btn secondary" type="button" data-act="menu">Cancel</button></div></div>');
+    function fail(msg) { roomClose(); var keep = code; mpLeave(); MP.prefill = ''; MP.roomPre = keep; MP.status = msg; showJoinCard(); }
+    roomListen(code, '1m', function (m) {
+      var up;
+      if (!MP.on || MP.host || m.g !== gid) return;
+      if (m.t === 'full') { fail('That game is full or already started.'); return; }
+      if (m.t === 'offer' && typeof m.d === 'string' && !got) {
+        got = true; clearTimeout(MP.roomT);
+        unpackDesc(m.d).then(function (d) {
+          if (d.type !== 'offer') throw new Error('bad');
+          var pc;
+          up = MP.up = {}; pc = newPC(up); MP.pc = pc; pc.ondatachannel = function (e) { wireDC(up, e.channel); };
+          return pc.setRemoteDescription(d).then(function () { return pc.createAnswer(); }).then(function (a) { return pc.setLocalDescription(a); }).then(function () { return gatherIce(pc); }).then(function () { return packDesc(pc.localDescription, true); })
+            .then(function (rc) { if (up.pc !== pc) return; roomSend({ t: 'answer', g: gid, d: rc }); MP.roomT = setTimeout(function () { if (MP.on && !MP.host && !MP.joined) fail('Could not connect to the host. Try again, or use a long code instead.'); }, 30000); });
+        }).catch(function () { fail('Could not connect to the host. Try again.'); });
+      }
+    }, function () {
+      function ask() { if (!MP.on || MP.host || got) return; if (++tries > 4) { fail('Could not find that room. Check the code and try again.'); return; } roomSend({ t: 'join', g: gid }); MP.roomT = setTimeout(ask, 3500); }
+      ask();
+    }, function () { fail('Could not reach the room service. Check your connection, or use a long code instead.'); });
+  }
   function saveBoxes() { MP.conns.forEach(function (c) { var e = $('replyIn' + c.k); if (e) c.txt = e.value; }); }
-  function mpHostAccept(k, code) {
-    var c = MP.conns[k]; if (!c || !c.pc) return;
+  function mpHostAccept(k, code) { acceptCode(MP.conns[k], code); }
+  function acceptCode(c, code) {
+    if (!c || !c.pc) return;
     var pc = c.pc;
     unpackDesc(code).then(function (d) {
       if (d.type !== 'answer') throw new Error('bad');
@@ -4907,6 +5033,15 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
         .then(function (rc) { if (up.pc !== pc) return; MP.reply = rc; showReplyCard(); });
     }).catch(function () { var keep = MP.prefill; mpLeave(); MP.prefill = keep; MP.status = 'That invite code did not work. Copy the whole code your friend sent.'; showJoinCard(); });
   }
+  /* an invite goes stale if the page was in the background (a phone drops its network sockets) or has sat for a few minutes: make a fresh one */
+  var hiddenAt = 0;
+  document.addEventListener('visibilitychange', function () {
+    var away;
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    away = hiddenAt ? Date.now() - hiddenAt : 0; hiddenAt = 0;
+    if (!MP.on || !MP.host || MP.started) return;
+    MP.conns.forEach(function (c) { if (!c.joined && !c.building && (away > 12000 || Date.now() - (c.born || 0) > 150000)) regenSlot(c, 'This invite had gone stale, so here is a fresh one. Send the new one.'); });
+  });
   function copyText(text, btn) {
     function done(ok) { if (btn) { var o = btn.textContent; btn.textContent = ok ? 'Copied!' : 'Select and copy it'; setTimeout(function () { btn.textContent = o; }, 1600); } }
     function fallback() {
@@ -4919,6 +5054,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     if (up) list.push(up);
     list.forEach(function (c) { clearTimeout(c.goneT); clearTimeout(c.acceptT); try { if (c.dc) { c.dc.onclose = null; c.dc.close(); } } catch (e) {} try { if (c.pc) { c.pc.onconnectionstatechange = null; c.pc.close(); } } catch (e) {} });
     MP.conns = []; MP.names = []; MP.bots = []; G.bot = null; MP.up = null; MP.pc = null; MP.dc = null; MP.on = false; MP.started = false; MP.joined = false; MP.host = false; MP.M = null; MP.over = false; MP.status = ''; MP.invite = ''; MP.reply = ''; MP.prefill = ''; MP.out = []; snapTarget = null; MP.lbs = false; LB = null; MP.fin = []; MP.dnf = {}; MP.drop = {}; if (LB_SAVED) { G.rounds = LB_SAVED; LB_SAVED = 0; }
+    roomClose(); MP.room = ''; MP.roomErr = false;
     var bar = $('mpbar'); if (bar) bar.hidden = true;
   }
   function mpPeerLeft() {
@@ -4937,22 +5073,32 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       else if (c.building) inner = '<span class="st">Making invite…</span>';
       else inner = '<div class="mprow"><button class="btn secondary" type="button" data-act="mpcopylink" data-k="' + c.k + '">Copy invite link</button><button class="btn secondary" type="button" data-act="mpcopycode" data-k="' + c.k + '">Copy code only</button></div>' +
         '<textarea id="replyIn' + c.k + '" class="codebox" rows="2" spellcheck="false" placeholder="Paste their reply code…">' + (c.txt || '') + '</textarea>' +
-        '<button class="btn" type="button" data-act="mpaccept" data-k="' + c.k + '">Connect</button>';
-      h += '<div class="slot"><b>' + (MP.names[c.me] || 'Player ' + (c.me + 1)) + '</b>' + (c.status ? '<span class="st">' + c.status + '</span>' : '') + inner + '</div>';
+        '<button class="btn" type="button" data-act="mpaccept" data-k="' + c.k + '">Connect</button><button class="btn secondary" type="button" data-act="mpnewinvite" data-k="' + c.k + '">New invite</button>';
+      if (c.auto && !c.joined) inner = '<span class="st">' + (c.status || 'Connecting…') + '</span>';
+      h += '<div class="slot"><b>' + (MP.names[c.me] || 'Player ' + (c.me + 1)) + '</b>' + (c.status && !c.auto ? '<span class="st">' + c.status + '</span>' : '') + inner + '</div>';
     });
+    var roomBox = '', manual = MP.conns.some(function (x) { return !x.auto; });
+    if (MP.room) roomBox = '<div class="roombox"><span class="eyebrow" style="margin-bottom:4px">Room code</span><div class="roomcode" aria-label="Room code">' + MP.room + '</div><div class="mprow"><button class="btn secondary" type="button" data-act="mpcopyroomlink">Copy invite link</button><button class="btn secondary" type="button" data-act="mpcopyroom">Copy code</button></div><p>Friends type this code on the Join screen, or open the link. They connect by themselves.</p></div>';
+    else if (!MP.roomErr && !manual) roomBox = '<div class="roombox"><span class="st">Making your room…</span></div>';
+    else if (MP.roomErr) roomBox = '<p class="st">Could not reach the room service, so use the long invite codes below.</p>';
     setOverlay('<div class="card"><span class="eyebrow">Online game · up to 4 players</span><h3>' + (n ? (n + 1) + ' players in' : 'Invite friends') + '</h3>' +
       '<div><span class="eyebrow" style="margin-bottom:6px">Turn timer</span><div class="seg" role="group" aria-label="Turn timer">' + [[30, '30s'], [60, '60s'], [120, '2 min'], [0, 'Off']].map(function (o) { return '<button type="button" data-act="mptsecs" data-n="' + o[0] + '" aria-pressed="' + (TS_PREF === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div>' +
-      '<div><span class="eyebrow" style="margin-bottom:6px">Mode</span><div class="seg" role="group" aria-label="Game mode">' + modeBtns('mpmode') + '</div></div>' + modeNote() + '<p>Send each friend their own invite link. They open it and send you back a reply code. ' + (MODE === 'lbs' ? 'Last Ball Standing: one stage per player after the first.' : G.rounds + ' holes: first to pot scores 2. Everyone else keeps playing until they pot for 1 or run out of shots.') + '</p>' + h +
-      '<div class="actions">' + ((n || botSeats()) ? '<button class="btn" type="button" data-act="mpstart">Start game</button>' : '') + (MP.conns.length < 3 ? '<button class="btn secondary" type="button" data-act="mpaddslot">Add another player</button>' : '') + '<button class="btn secondary" type="button" data-act="menu">Cancel</button></div></div>');
+      '<div><span class="eyebrow" style="margin-bottom:6px">Mode</span><div class="seg" role="group" aria-label="Game mode">' + modeBtns('mpmode') + '</div></div>' + modeNote() + '' + roomBox + (manual ? '<p>Send each friend their own invite link. They open it and send you back a reply code.</p>' : '') + '<p>' + (MODE === 'lbs' ? 'Last Ball Standing: one stage per player after the first.' : G.rounds + ' holes: first to pot scores 2. Everyone else keeps playing until they pot for 1 or run out of shots.') + '</p>' + h +
+      '<div class="actions">' + ((n || botSeats()) ? '<button class="btn" type="button" data-act="mpstart">Start game</button>' : '') + (manual && MP.conns.length < 3 ? '<button class="btn secondary" type="button" data-act="mpaddslot">Add another player</button>' : '') + (!manual && MP.conns.length < 3 ? '<button class="btn secondary" type="button" data-act="mpmanual">Use long codes instead</button>' : '') + '<button class="btn secondary" type="button" data-act="menu">Cancel</button></div></div>');
   }
   function showWaitCard() {
     setOverlay('<div class="card"><span class="eyebrow">Online game</span><h3>You are in</h3><p>Connected as ' + nameOf(REAL()) + '. ' + MP.n + ' players so far. Waiting for the host to start a ' + G.rounds + ' hole game…</p><div class="actions"><button class="btn secondary" type="button" data-act="menu">Leave</button></div></div>');
   }
   function showJoinCard() {
-    setOverlay('<div class="card"><span class="eyebrow">Online game</span><h3>Join a game</h3><p>Paste the invite code your friend sent (or open their invite link).</p>' +
-      '<textarea id="invIn" class="codebox" rows="3" spellcheck="false" placeholder="Invite code…">' + (MP.prefill || '') + '</textarea>' +
+    var useLong = !!MP.prefill || !(window.EventSource && window.fetch);
+    setOverlay('<div class="card"><span class="eyebrow">Online game</span><h3>Join a game</h3>' +
+      (useLong ? '' : '<p>Type the 5 letter room code your friend is showing.</p><input id="roomIn" class="roomin" type="text" maxlength="5" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ABCDE" value="' + (MP.roomPre || '') + '">' +
       (MP.status ? '<p style="color:var(--accent)">' + MP.status + '</p>' : '') +
-      '<div class="actions"><button class="btn" type="button" data-act="mpreply">Make reply code</button><button class="btn secondary" type="button" data-act="menu">Back</button></div></div>');
+      '<div class="actions"><button class="btn" type="button" data-act="mpjoinroom">Join</button><button class="btn secondary" type="button" data-act="menu">Back</button></div>') +
+      '<details class="longcode"' + (useLong ? ' open' : '') + '><summary>Have a long invite code instead?</summary><p>Paste the invite code your friend sent (or open their invite link).</p>' +
+      '<textarea id="invIn" class="codebox" rows="3" spellcheck="false" placeholder="Invite code…">' + (MP.prefill || '') + '</textarea>' +
+      (useLong && MP.status ? '<p style="color:var(--accent)">' + MP.status + '</p>' : '') +
+      '<div class="actions"><button class="btn" type="button" data-act="mpreply">Make reply code</button>' + (useLong ? '<button class="btn secondary" type="button" data-act="menu">Back</button>' : '') + '</div></details></div>');
   }
   function showReplyCard() {
     setOverlay('<div class="card"><span class="eyebrow">Online game</span><h3>Send this reply</h3><p>Send this reply code back to the host. They paste it and tap Connect.</p>' +
@@ -4977,6 +5123,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       mpHostAccept(k, rc);
     } else if (act === 'mptsecs') { saveBoxes(); TS_PREF = +el.getAttribute('data-n') || 0; try { localStorage.setItem('sg_ts', String(TS_PREF)); } catch (e) {} showHostCard();
     } else if (act === 'mpaddslot') { saveBoxes(); addSlot();
+    } else if (act === 'mpjoinroom') { mpJoinRoom(($('roomIn') || {}).value || '');
+    } else if (act === 'mpmanual') { addSlot();
+    } else if (act === 'mpcopyroom') { copyText(MP.room, el);
+    } else if (act === 'mpcopyroomlink') { copyText(location.href.split('#')[0] + '#room=' + MP.room, el);
+    } else if (act === 'mpnewinvite') { c = MP.conns[k]; if (c) regenSlot(c, 'New invite made. Send the new one.');
     } else if (act === 'mpcopylink') { c = MP.conns[k]; if (c) copyText(location.href.split('#')[0] + '#join=' + c.invite, el);
     } else if (act === 'mpcopycode') { c = MP.conns[k]; if (c) copyText(c.invite, el);
     } else if (act === 'mpcopyreply') { copyText(MP.reply, el);
@@ -8675,7 +8826,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   resize();
   loadLevel(0);
   showMenu();
-  try { var hm = /#join=(SG[012]\.[A-Za-z0-9_-]+)/.exec(location.hash || ''); if (hm && mpAvailable()) { MP.prefill = hm[1]; MP.status = ''; showJoinCard(); } } catch (e) {}
+  try { var hm = /#join=(SG[012]\.[A-Za-z0-9_-]+)/.exec(location.hash || ''), hr = /#room=([A-Za-z0-9]{5})/.exec(location.hash || ''); if (hm && mpAvailable()) { MP.prefill = hm[1]; MP.status = ''; showJoinCard(); } else if (hr && mpAvailable()) { MP.roomPre = hr[1].toUpperCase(); MP.status = ''; showJoinCard(); } } catch (e) {}
   requestAnimationFrame(frame);
 })();
 </script>
